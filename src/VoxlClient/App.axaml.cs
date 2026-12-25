@@ -66,16 +66,8 @@ public partial class App : Application
             };
             desktop.MainWindow = mainWindow;
 
-            SingleInstance?.SetActivateHandler(() =>
-            {
-                if (mainWindow.WindowState == WindowState.Minimized)
-                    mainWindow.WindowState = WindowState.Normal;
-                if (!mainWindow.IsVisible)
-                    mainWindow.Show();
-                mainWindow.Activate();
-            });
+            SingleInstance?.SetActivateHandler(mainWindow.BringMainWindowForward);
 
-            desktop.ShutdownRequested += async (_, _) => await vm.DisposeAsync();
             desktop.Exit += (_, _) =>
             {
                 SingleInstance?.Dispose();

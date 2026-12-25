@@ -76,6 +76,11 @@ public partial class UpdateViewModel : ObservableObject
     [ObservableProperty]
     private bool _autoInstallUpdates;
 
+    public bool CanAutoInstall => !OperatingSystem.IsLinux() || UpdateApplier.IsLinuxAppImage;
+    public string InstallButtonText => CanAutoInstall
+        ? Text("UpdateInstall", "Install Update")
+        : Text("UpdateOpenRelease", "Open Download Page");
+
     public string CurrentVersion { get; }
     public string NewVersion => Release.TagName.TrimStart('v');
     public string ReleaseNotesText => string.IsNullOrWhiteSpace(Release.Body) ? Text("UpdateNoNotes", "No release notes provided.") : Release.Body.Trim();
@@ -193,7 +198,21 @@ public partial class UpdateViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task InstallUpdate() => DownloadAndPrepareAsync(Release);
+    private Task InstallUpdate()
+    {
+        if (!CanAutoInstall)
+        {
+            if (UpdateApplier.TryOpenReleasePage(Release.HtmlUrl))
+                CloseRequested?.Invoke(this, EventArgs.Empty);
+            else
+            {
+                DetailText = Text("UpdateStatusOpenReleaseFailed", "Could not open the release page.");
+                Stage = UpdateStage.Failed;
+            }
+            return Task.CompletedTask;
+        }
+        return DownloadAndPrepareAsync(Release);
+    }
 
     [RelayCommand]
     private void SkipThisVersion()
@@ -222,6 +241,19 @@ public partial class UpdateViewModel : ObservableObject
     [RelayCommand]
     private void InstallAndRelaunch()
     {
+        // Package-managed Linux installations must be updated through their package manager.
+        if (!CanAutoInstall)
+        {
+            if (UpdateApplier.TryOpenReleasePage(Release.HtmlUrl))
+                CloseRequested?.Invoke(this, EventArgs.Empty);
+            else
+            {
+                DetailText = Text("UpdateStatusOpenReleaseFailed", "Could not open the release page.");
+                Stage = UpdateStage.Failed;
+            }
+            return;
+        }
+
         if (_stagedUpdatePath is null || !UpdateApplier.TryInstallAndRelaunch(_stagedUpdatePath))
         {
             DetailText = Text("UpdateStatusFailed", "Update failed.");

@@ -52,6 +52,9 @@ public static class UpdateApplier
         return entries.Count == 1 && Directory.Exists(entries[0]) ? entries[0] : stagingDir;
     }
 
+    public static bool IsLinuxAppImage =>
+        OperatingSystem.IsLinux() && !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("APPIMAGE"));
+
     public static bool TryInstallAndRelaunch(string stagedPath)
     {
         try
@@ -59,6 +62,20 @@ public static class UpdateApplier
             if (OperatingSystem.IsWindows()) return InstallWindows(stagedPath);
             if (OperatingSystem.IsMacOS()) return InstallMac(stagedPath);
             return InstallLinux(stagedPath);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool TryOpenReleasePage(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            return true;
         }
         catch
         {

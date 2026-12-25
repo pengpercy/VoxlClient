@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VoxlClient.Core.Protocol;
@@ -9,7 +8,7 @@ using VoxlClient.Helpers;
 
 namespace VoxlClient.ViewModels;
 
-public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
+public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly UiLocalization _loc;
     private readonly HostStore _hostStore = new();
@@ -17,13 +16,9 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
     public UiLocalization Localization => _loc;
     private readonly List<HostItemViewModel> _allHosts = [];
     private HostItemViewModel? _editingHost;
-    private HostItemViewModel? _activeSessionHost;
-    private string? _lastRemoteClipboard;
     private bool _sortAscending = true;
 
-    public VoxlSessionClient Session { get; } = new();
     public ObservableCollection<HostItemViewModel> VisibleHosts { get; } = [];
-    public ObservableCollection<DisplayInfo> Displays { get; } = [];
 
     // Navigation & Dashboard state
     [ObservableProperty]
@@ -40,9 +35,6 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
 
     [ObservableProperty]
     private bool _isGridView = true;
-
-    [ObservableProperty]
-    private bool _isInSessionView;
 
     [ObservableProperty]
     private bool _hasVisibleHosts;
@@ -87,38 +79,6 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     private string? _dialogError;
 
-    // Active Session state
-    [ObservableProperty]
-    private string _activeSessionName = "Voxl 远程桌面";
-
-    [ObservableProperty]
-    private bool _activeAutoResize = true;
-
-    [ObservableProperty]
-    private bool _isConnected;
-
-    [ObservableProperty]
-    private string _status = "未连接";
-
-    [ObservableProperty]
-    private string _telemetryText = "0.0 FPS · 0 kbps";
-
-    [ObservableProperty]
-    private string _decoderBackend = NativeH264DecoderFactory.DescribeBackend();
-
-    [ObservableProperty]
-    private DisplayInfo? _selectedDisplay;
-
-    [ObservableProperty]
-    private bool _hasMultipleDisplays;
-
-    [ObservableProperty]
-    private bool _isHudPinned;
-
-    public string HudPinTooltip => IsHudPinned
-        ? _loc.Text("UnpinHud", "取消固定工具栏（自动隐藏）")
-        : _loc.Text("PinHud", "固定工具栏");
-
     public bool IsFavoritesNav => ActiveNav == "favorites";
     public bool IsDevicesNav => ActiveNav == "devices";
     public bool IsRecentNav => ActiveNav == "recent";
@@ -142,72 +102,20 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
         _ => _loc.Text("SavedDevices", "保存的设备")
     };
 
-    public string DecoderBackendLine => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{DecoderBackend}";
+    public string DecoderBackendLine => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{NativeH264DecoderFactory.DescribeBackend()}";
 
-    public event Action<string>? RemoteClipboardArrived;
-    public event Func<Task<string?>>? LocalClipboardTextRequested;
-    public event Action? FullscreenToggleRequested;
-    public event Action? SessionEntered;
-    public event Action? SessionExited;
-    public event Action<bool>? HudPinChanged;
     public event Action<bool>? SidebarVisibilityChanged;
     public event Action<int>? ActiveNavIndexChanged;
     public event Action<bool>? ViewModeChanged;
     public event Action<bool>? DeviceDialogVisibilityChanged;
-    public event Func<string, bool>? CaptureThumbnailRequested;
     public event Action? CheckForUpdatesRequested;
+    public event Action<HostItemViewModel>? OpenSessionRequested;
 
     public MainWindowViewModel(UiLocalization? localization = null)
     {
         _loc = localization ?? new UiLocalization();
         _loc.Changed += OnLanguageChanged;
         LoadHosts();
-
-        Session.StatusChanged += status => Dispatcher.UIThread.Post(() => Status = status);
-        Session.ConnectionStateChanged += connected => Dispatcher.UIThread.Post(() =>
-        {
-            IsConnected = connected;
-            if (!connected)
-            {
-                HasMultipleDisplays = false;
-                Displays.Clear();
-            }
-        });
-        Session.HelloReceived += hello => Dispatcher.UIThread.Post(() =>
-        {
-            var osLabel = string.IsNullOrEmpty(hello.Os) ? "linux" : hello.Os;
-            if (_activeSessionHost is not null && !string.Equals(_activeSessionHost.LastRemoteOs, osLabel, StringComparison.OrdinalIgnoreCase))
-            {
-                _activeSessionHost.LastRemoteOs = osLabel;
-                PersistHosts();
-            }
-
-            Displays.Clear();
-            if (hello.Displays?.Available is { Count: > 1 } list)
-            {
-                foreach (var d in list)
-                    Displays.Add(d);
-                SelectedDisplay = Displays.FirstOrDefault(d => d.Id == hello.Displays.Selected) ?? Displays[0];
-                HasMultipleDisplays = true;
-            }
-            else
-            {
-                HasMultipleDisplays = false;
-            }
-        });
-        Session.StatsUpdated += stats => Dispatcher.UIThread.Post(() =>
-        {
-            DecoderBackend = stats.DecoderName;
-            var bitrate = stats.Kbps >= 1000
-                ? $"{stats.Kbps / 1000.0:0.0} Mbps"
-                : $"{stats.Kbps:0} kbps";
-            TelemetryText = $"{stats.Fps:0.0} FPS · {bitrate} · {stats.DecodeMs:0.1} ms";
-        });
-        Session.ClipboardTextReceived += text => Dispatcher.UIThread.Post(() =>
-        {
-            _lastRemoteClipboard = text;
-            RemoteClipboardArrived?.Invoke(text);
-        });
     }
 
     partial void OnActiveNavChanged(string value)
@@ -233,11 +141,6 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
     }
 
     partial void OnIsGroupExpandedChanged(bool value) => OnPropertyChanged(nameof(GroupChevron));
-    partial void OnIsHudPinnedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(HudPinTooltip));
-        HudPinChanged?.Invoke(value);
-    }
     partial void OnSearchQueryChanged(string value) => RefreshVisibleHosts();
     partial void OnIsGridViewChanged(bool value)
     {
@@ -245,17 +148,10 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
         ViewModeChanged?.Invoke(value);
     }
 
-    partial void OnSelectedDisplayChanged(DisplayInfo? value)
-    {
-        if (value is not null && Session.IsConnected)
-            Session.SendDisplay(value.Id);
-    }
-
     private void OnLanguageChanged()
     {
         OnPropertyChanged(nameof(PageHeading));
         OnPropertyChanged(nameof(GroupHeading));
-        OnPropertyChanged(nameof(HudPinTooltip));
         OnPropertyChanged(nameof(DecoderBackendLine));
         DeviceDialogTitle = _editingHost is null
             ? _loc.Text("AddDevice", "添加设备")
@@ -266,8 +162,6 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
         foreach (var h in _allHosts)
             h.RefreshLocalizedText();
     }
-
-    partial void OnDecoderBackendChanged(string value) => OnPropertyChanged(nameof(DecoderBackendLine));
 
     [RelayCommand]
     private void ToggleLanguage() => _loc.Toggle();
@@ -497,87 +391,16 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
-    private async Task ConnectHostAsync(HostItemViewModel? host)
+    private void ConnectHost(HostItemViewModel? host)
     {
         if (host is null)
             return;
 
-        if (!VoxlEndpointResolver.TryResolveCandidates(host.Address, host.Username, host.Password, out var candidates, out var error))
-        {
-            Status = error ?? "地址无效";
-            return;
-        }
-
-        _activeSessionHost = host;
-        ActiveSessionName = host.Name;
-        ActiveAutoResize = host.AutoResize;
-        host.LastConnectedAt = DateTimeOffset.Now;
-        PersistHosts();
-
-        IsInSessionView = true;
-        SessionEntered?.Invoke();
-        await Session.DisconnectAsync();
-        await Session.StartAsync(candidates, host.AutoReconnect, host.IgnoreTlsErrors);
+        OpenSessionRequested?.Invoke(host);
     }
 
-    private void SaveActiveThumbnail()
-    {
-        if (_activeSessionHost is null || CaptureThumbnailRequested is null)
-            return;
-
-        if (CaptureThumbnailRequested.Invoke(_activeSessionHost.ThumbnailPath))
-        {
-            _activeSessionHost.ReloadThumbnail();
-        }
-    }
-
-    [RelayCommand]
-    private async Task BackToDevicesAsync()
-    {
-        SaveActiveThumbnail();
-        IsInSessionView = false;
-        SessionExited?.Invoke();
-        await Session.DisconnectAsync();
-    }
-
-    [RelayCommand]
-    private async Task DisconnectAsync()
-    {
-        SaveActiveThumbnail();
-        await Session.DisconnectAsync();
-        IsInSessionView = false;
-        SessionExited?.Invoke();
-    }
-
-    [RelayCommand]
-    private void ToggleHudPin() => IsHudPinned = !IsHudPinned;
-
-    [RelayCommand]
-    private void RequestKeyframe() => Session.RequestKeyframe();
-
-    [RelayCommand]
-    private async Task PushClipboardAsync()
-    {
-        if (!Session.IsConnected || LocalClipboardTextRequested is null)
-            return;
-
-        var text = await LocalClipboardTextRequested.Invoke();
-        if (!string.IsNullOrEmpty(text) && text != _lastRemoteClipboard)
-        {
-            Session.SendClipboardText(text);
-            Status = "已推送本地剪贴板到远程桌面";
-        }
-    }
-
-    [RelayCommand]
-    private void ToggleFullscreen() => FullscreenToggleRequested?.Invoke();
+    public void SaveHostMetadata(HostItemViewModel host) => PersistHosts();
 
     [RelayCommand]
     private void CheckForUpdates() => CheckForUpdatesRequested?.Invoke();
-
-    public async ValueTask DisposeAsync()
-    {
-        SaveActiveThumbnail();
-        await Session.DisposeAsync();
-    }
 }

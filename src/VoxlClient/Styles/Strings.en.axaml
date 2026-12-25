@@ -61,6 +61,7 @@
     <x:String x:Key="Str_UpdateAutoInstall">Automatically download and install updates</x:String>
     <x:String x:Key="Str_UpdateSkipVersion">Skip This Version</x:String>
     <x:String x:Key="Str_UpdateRemindLater">Remind Me Later</x:String>
+    <x:String x:Key="Str_UpdateOpenRelease">Open Download Page</x:String>
     <x:String x:Key="Str_UpdateInstall">Install Update</x:String>
     <x:String x:Key="Str_UpdateInstallAndRelaunch">Install and Relaunch</x:String>
     <x:String x:Key="Str_UpdateOk">OK</x:String>
@@ -72,6 +73,7 @@
     <x:String x:Key="Str_UpdateStageFailed">Update Failed</x:String>
     <x:String x:Key="Str_UpdateUpToDateDetail">{0} {1} is currently the newest version available.</x:String>
     <x:String x:Key="Str_UpdateStatusNoPackage">No compatible update package found.</x:String>
+    <x:String x:Key="Str_UpdateStatusOpenReleaseFailed">Could not open the release page.</x:String>
     <x:String x:Key="Str_UpdateStatusFailed">Update failed.</x:String>
     <x:String x:Key="Str_Files">Files</x:String>
     <x:String x:Key="Str_FilesPanelTitle">Remote Files</x:String>

@@ -1,0 +1,189 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using VoxlClient.Core.Protocol;
+using VoxlClient.Helpers;
+
+namespace VoxlClient.ViewModels;
+
+public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
+{
+    private readonly HostItemViewModel _host;
+    private readonly UiLocalization _loc;
+    private readonly Action<HostItemViewModel> _onSaveHostMeta;
+    private string? _lastRemoteClipboard;
+
+    public VoxlSessionClient Session { get; } = new();
+    public HostItemViewModel Host => _host;
+    public UiLocalization Localization => _loc;
+    public ObservableCollection<DisplayInfo> Displays { get; } = [];
+
+    [ObservableProperty]
+    private string _sessionName;
+
+    [ObservableProperty]
+    private bool _autoResize;
+
+    [ObservableProperty]
+    private bool _isConnected;
+
+    [ObservableProperty]
+    private string _status = "";
+
+    [ObservableProperty]
+    private string _telemetryText = "";
+
+    [ObservableProperty]
+    private bool _isHudPinned;
+
+    [ObservableProperty]
+    private bool _hasMultipleDisplays;
+
+    [ObservableProperty]
+    private DisplayInfo? _selectedDisplay;
+
+    public string HudPinTooltip => IsHudPinned
+        ? _loc.Text("UnpinHud", "取消固定工具栏（自动隐藏）")
+        : _loc.Text("PinHud", "固定工具栏");
+
+    public event Action<string>? RemoteClipboardArrived;
+    public event Func<Task<string?>>? LocalClipboardTextRequested;
+    public event Action? FullscreenToggleRequested;
+    public event Action<bool>? HudPinChanged;
+    public event Action? ShowDevicesRequested;
+    public event Action? CloseWindowRequested;
+    public event Func<string, bool>? CaptureThumbnailRequested;
+
+    public SessionWindowViewModel(HostItemViewModel host, UiLocalization loc, Action<HostItemViewModel> onSaveHostMeta)
+    {
+        _host = host;
+        _loc = loc;
+        _onSaveHostMeta = onSaveHostMeta;
+        _sessionName = host.Name;
+        _autoResize = host.AutoResize;
+        _status = loc.Text("Connect", "正在连接…");
+
+        _loc.Changed += OnLanguageChanged;
+
+        Session.StatusChanged += s => Dispatcher.UIThread.Post(() => Status = s);
+        Session.ConnectionStateChanged += connected => Dispatcher.UIThread.Post(() =>
+        {
+            IsConnected = connected;
+            if (!connected)
+            {
+                HasMultipleDisplays = false;
+                Displays.Clear();
+            }
+        });
+        Session.HelloReceived += hello => Dispatcher.UIThread.Post(() =>
+        {
+            var osLabel = string.IsNullOrEmpty(hello.Os) ? "linux" : hello.Os;
+            if (!string.Equals(_host.LastRemoteOs, osLabel, StringComparison.OrdinalIgnoreCase))
+            {
+                _host.LastRemoteOs = osLabel;
+                _onSaveHostMeta(_host);
+            }
+
+            Displays.Clear();
+            if (hello.Displays?.Available is { Count: > 1 } list)
+            {
+                foreach (var d in list)
+                    Displays.Add(d);
+                SelectedDisplay = Displays.FirstOrDefault(d => d.Id == hello.Displays.Selected) ?? Displays[0];
+                HasMultipleDisplays = true;
+            }
+            else
+            {
+                HasMultipleDisplays = false;
+            }
+        });
+        Session.ClipboardTextReceived += text => Dispatcher.UIThread.Post(() =>
+        {
+            _lastRemoteClipboard = text;
+            RemoteClipboardArrived?.Invoke(text);
+        });
+        Session.StatsUpdated += stats => Dispatcher.UIThread.Post(() =>
+        {
+            var bitrate = stats.Kbps >= 1000 ? $"{stats.Kbps / 1000.0:0.0} Mbps" : $"{stats.Kbps:0} kbps";
+            TelemetryText = $"{stats.Fps:0.0} FPS · {bitrate} · {stats.DecodeMs:0.1} ms";
+        });
+    }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(HudPinTooltip));
+    }
+
+    partial void OnIsHudPinnedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HudPinTooltip));
+        HudPinChanged?.Invoke(value);
+    }
+
+    partial void OnSelectedDisplayChanged(DisplayInfo? value)
+    {
+        if (value is not null && Session.IsConnected)
+            Session.SendDisplay(value.Id);
+    }
+
+    public async Task StartAsync()
+    {
+        if (!VoxlEndpointResolver.TryResolveCandidates(_host.Address, _host.Username, _host.Password, out var candidates, out var error))
+        {
+            Status = error ?? "地址无效";
+            return;
+        }
+
+        _host.LastConnectedAt = DateTimeOffset.Now;
+        _onSaveHostMeta(_host);
+        await Session.StartAsync(candidates, _host.AutoReconnect, _host.IgnoreTlsErrors);
+    }
+
+    public void SaveThumbnail()
+    {
+        if (CaptureThumbnailRequested is null)
+            return;
+        if (CaptureThumbnailRequested.Invoke(_host.ThumbnailPath))
+            _host.ReloadThumbnail();
+    }
+
+    [RelayCommand]
+    private void ShowDevices()
+    {
+        SaveThumbnail();
+        ShowDevicesRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    private void Disconnect() => CloseWindowRequested?.Invoke();
+
+    [RelayCommand]
+    private void ToggleHudPin() => IsHudPinned = !IsHudPinned;
+
+    [RelayCommand]
+    private void RequestKeyframe() => Session.RequestKeyframe();
+
+    [RelayCommand]
+    private async Task PushClipboardAsync()
+    {
+        if (!Session.IsConnected || LocalClipboardTextRequested is null)
+            return;
+
+        var text = await LocalClipboardTextRequested.Invoke();
+        if (!string.IsNullOrEmpty(text) && text != _lastRemoteClipboard)
+        {
+            Session.SendClipboardText(text);
+            Status = "已推送本地剪贴板到远程桌面";
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleFullscreen() => FullscreenToggleRequested?.Invoke();
+
+    public async ValueTask DisposeAsync()
+    {
+        _loc.Changed -= OnLanguageChanged;
+        await Session.DisposeAsync();
+    }
+}

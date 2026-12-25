@@ -12,14 +12,14 @@ namespace VoxlClient.Views;
 
 public sealed record RemoteFileRow(string Name, string FullPath, bool IsDir, long Size, string DisplaySize);
 
-public partial class MainWindow
+public partial class SessionWindow
 {
     private readonly ObservableCollection<RemoteFileRow> _remoteFiles = [];
     private readonly DispatcherTimer _toastHideTimer = new() { Interval = TimeSpan.FromSeconds(3.2) };
     private string _currentRemotePath = "";
     private bool _fileTransferInitialized;
 
-    private void InitializeFileTransfer(MainWindowViewModel vm)
+    private void InitializeFileTransfer(SessionWindowViewModel vm)
     {
         if (_fileTransferInitialized)
             return;
@@ -32,16 +32,13 @@ public partial class MainWindow
             TransferToast.IsVisible = false;
         };
 
-        // Drag-and-drop onto the remote desktop session canvas
         SessionRoot.AddHandler(DragDrop.DragOverEvent, OnSessionDragOver);
         SessionRoot.AddHandler(DragDrop.DragLeaveEvent, OnSessionDragLeave);
         SessionRoot.AddHandler(DragDrop.DropEvent, OnSessionDrop);
 
-        // Drag-and-drop directly into the open Files panel (uploads into current browsed folder)
         RemoteFilesPanel.AddHandler(DragDrop.DragOverEvent, OnFilesPanelDragOver);
         RemoteFilesPanel.AddHandler(DragDrop.DropEvent, OnFilesPanelDrop);
 
-        // Intercept Cmd+V / Ctrl+V when local clipboard holds files (instead of text)
         RemoteSurface.LocalFilesPasteInterceptRequested += async () =>
         {
             if (Clipboard is null || vm.Session.Files is not { Upload: true })
@@ -78,16 +75,16 @@ public partial class MainWindow
         _currentRemotePath = "";
     }
 
-    private VoxlFilesClient? CreateFilesClient(MainWindowViewModel vm)
+    private VoxlFilesClient? CreateFilesClient(SessionWindowViewModel vm)
     {
-        if (vm.Session.ActiveEndpoint is not { } ep)
+        if (_disposed || vm.Session.ActiveEndpoint is not { } ep)
             return null;
         return new VoxlFilesClient(ep, vm.Session.ActiveIgnoreTlsErrors);
     }
 
     private async void OnToggleFilesPanelClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm || !vm.IsConnected)
+        if (!ViewModel.IsConnected)
             return;
 
         if (RemoteFilesPanel.IsVisible)
@@ -97,94 +94,86 @@ public partial class MainWindow
         }
 
         RemoteFilesPanel.IsVisible = true;
-        if (vm.Session.Files is not { } cfg || (!cfg.Upload && !cfg.Download))
+        if (ViewModel.Session.Files is not { } cfg || (!cfg.Upload && !cfg.Download))
         {
             _remoteFiles.Clear();
             RemoteFilesEmptyText.IsVisible = false;
-            RemoteFilesStatusText.Text = vm.Localization.Text("FilesDisabled", "当前服务端未开启文件传输");
+            RemoteFilesStatusText.Text = ViewModel.Localization.Text("FilesDisabled", "当前服务端未开启文件传输");
             return;
         }
 
         var initialDir = string.IsNullOrEmpty(_currentRemotePath) ? cfg.Dir : _currentRemotePath;
-        await LoadRemoteDirectoryAsync(vm, initialDir);
+        await LoadRemoteDirectoryAsync(ViewModel, initialDir);
     }
 
-    private void OnCloseFilesPanelClick(object? sender, RoutedEventArgs e)
-    {
-        RemoteFilesPanel.IsVisible = false;
-    }
+    private void OnCloseFilesPanelClick(object? sender, RoutedEventArgs e) => RemoteFilesPanel.IsVisible = false;
 
     private async void OnFilesRefreshClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is MainWindowViewModel vm && vm.IsConnected)
-            await LoadRemoteDirectoryAsync(vm, _currentRemotePath);
+        if (ViewModel.IsConnected)
+            await LoadRemoteDirectoryAsync(ViewModel, _currentRemotePath);
     }
 
     private async void OnFilesUpClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm || !vm.IsConnected)
+        if (!ViewModel.IsConnected)
             return;
-        var parent = GetParentRemotePath(_currentRemotePath);
-        await LoadRemoteDirectoryAsync(vm, parent);
+        await LoadRemoteDirectoryAsync(ViewModel, GetParentRemotePath(_currentRemotePath));
     }
 
     private async void OnFilesUploadClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm || !vm.IsConnected || vm.Session.Files is not { Upload: true })
+        if (!ViewModel.IsConnected || ViewModel.Session.Files is not { Upload: true })
             return;
 
         var selected = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = vm.Localization.Text("FilesUpload", "上传文件"),
+            Title = ViewModel.Localization.Text("FilesUpload", "上传文件"),
             AllowMultiple = true
         });
         var paths = ExtractLocalPaths(selected);
         if (paths.Count > 0)
-            await UploadLocalPathsAsync(vm, paths, _currentRemotePath, dropPoint: null);
+            await UploadLocalPathsAsync(ViewModel, paths, _currentRemotePath, dropPoint: null);
     }
 
     private async void OnRemoteFileRowDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is Control { DataContext: RemoteFileRow row } && row.IsDir &&
-            DataContext is MainWindowViewModel vm && vm.IsConnected)
-        {
-            await LoadRemoteDirectoryAsync(vm, row.FullPath);
-        }
+        if (sender is Control { DataContext: RemoteFileRow row } && row.IsDir && ViewModel.IsConnected)
+            await LoadRemoteDirectoryAsync(ViewModel, row.FullPath);
     }
 
     private async void OnRemoteFileDownloadClick(object? sender, RoutedEventArgs e)
     {
         e.Handled = true;
         if (sender is not Control { DataContext: RemoteFileRow row } ||
-            DataContext is not MainWindowViewModel vm ||
-            !vm.IsConnected ||
-            vm.Session.Files is not { Download: true })
+            !ViewModel.IsConnected ||
+            ViewModel.Session.Files is not { Download: true })
             return;
 
         var suggestedName = row.IsDir ? $"{row.Name}.zip" : row.Name;
         var destination = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = vm.Localization.Text("FilesDownload", "下载"),
+            Title = ViewModel.Localization.Text("FilesDownload", "下载"),
             SuggestedFileName = suggestedName
         });
         var localPath = destination?.TryGetLocalPath();
         if (string.IsNullOrEmpty(localPath))
             return;
 
-        using var client = CreateFilesClient(vm);
+        using var client = CreateFilesClient(ViewModel);
         if (client is null)
             return;
 
-        ShowTransferToast(string.Format(vm.Localization.Text("FilesDownloading", "正在下载 {0}…"), suggestedName), 0, isIndeterminate: true);
+        ShowTransferToast(string.Format(ViewModel.Localization.Text("FilesDownloading", "正在下载 {0}…"), suggestedName), 0, isIndeterminate: true);
         try
         {
             var progress = new Progress<(long Received, long Total)>(p =>
             {
                 if (p.Total > 0)
-                    ShowTransferToast(string.Format(vm.Localization.Text("FilesDownloading", "正在下载 {0}…"), suggestedName), (double)p.Received / p.Total, isIndeterminate: false);
+                    ShowTransferToast(string.Format(ViewModel.Localization.Text("FilesDownloading", "正在下载 {0}…"), suggestedName), (double)p.Received / p.Total, isIndeterminate: false);
             });
             await client.DownloadAsync(row.FullPath, localPath, progress);
-            FinishTransferToast(string.Format(vm.Localization.Text("FilesDownloaded", "已下载 {0}"), suggestedName));
+            FinishTransferToast(string.Format(ViewModel.Localization.Text("FilesDownloaded", "已下载 {0}"), suggestedName));
         }
         catch (Exception ex)
         {
@@ -192,7 +181,7 @@ public partial class MainWindow
         }
     }
 
-    private async Task LoadRemoteDirectoryAsync(MainWindowViewModel vm, string path)
+    private async Task LoadRemoteDirectoryAsync(SessionWindowViewModel vm, string path)
     {
         using var client = CreateFilesClient(vm);
         if (client is null)
@@ -227,7 +216,7 @@ public partial class MainWindow
 
     private void OnSessionDragOver(object? sender, DragEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel { IsConnected: true } vm || vm.Session.Files is not { Upload: true })
+        if (!ViewModel.IsConnected || ViewModel.Session.Files is not { Upload: true })
             return;
         if (!e.DataTransfer.Contains(DataFormat.File))
             return;
@@ -238,15 +227,12 @@ public partial class MainWindow
         e.Handled = true;
     }
 
-    private void OnSessionDragLeave(object? sender, DragEventArgs e)
-    {
-        SessionDropOverlay.IsVisible = false;
-    }
+    private void OnSessionDragLeave(object? sender, DragEventArgs e) => SessionDropOverlay.IsVisible = false;
 
     private async void OnSessionDrop(object? sender, DragEventArgs e)
     {
         SessionDropOverlay.IsVisible = false;
-        if (DataContext is not MainWindowViewModel { IsConnected: true } vm || vm.Session.Files is not { Upload: true })
+        if (!ViewModel.IsConnected || ViewModel.Session.Files is not { Upload: true })
             return;
 
         var items = e.DataTransfer.TryGetFiles();
@@ -260,20 +246,20 @@ public partial class MainWindow
         e.Handled = true;
         (int X, int Y)? dropPoint = null;
         if (!RemoteFilesPanel.IsVisible &&
-            !vm.Session.RemoteIsMac &&
-            vm.Session.Files.Drop == true &&
+            !ViewModel.Session.RemoteIsMac &&
+            ViewModel.Session.Files.Drop == true &&
             RemoteSurface.TryMapPointToDesktop(e.GetPosition(RemoteSurface), out var dx, out var dy))
         {
             dropPoint = (dx, dy);
         }
 
-        var targetDir = RemoteFilesPanel.IsVisible ? _currentRemotePath : vm.Session.Files.Dir;
-        await UploadLocalPathsAsync(vm, paths, targetDir, dropPoint);
+        var targetDir = RemoteFilesPanel.IsVisible ? _currentRemotePath : ViewModel.Session.Files.Dir;
+        await UploadLocalPathsAsync(ViewModel, paths, targetDir, dropPoint);
     }
 
     private void OnFilesPanelDragOver(object? sender, DragEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel { IsConnected: true } vm || vm.Session.Files is not { Upload: true })
+        if (!ViewModel.IsConnected || ViewModel.Session.Files is not { Upload: true })
             return;
         if (!e.DataTransfer.Contains(DataFormat.File))
             return;
@@ -285,7 +271,7 @@ public partial class MainWindow
     private async void OnFilesPanelDrop(object? sender, DragEventArgs e)
     {
         SessionDropOverlay.IsVisible = false;
-        if (DataContext is not MainWindowViewModel { IsConnected: true } vm || vm.Session.Files is not { Upload: true })
+        if (!ViewModel.IsConnected || ViewModel.Session.Files is not { Upload: true })
             return;
 
         var items = e.DataTransfer.TryGetFiles();
@@ -297,11 +283,11 @@ public partial class MainWindow
             return;
 
         e.Handled = true;
-        await UploadLocalPathsAsync(vm, paths, _currentRemotePath, dropPoint: null);
+        await UploadLocalPathsAsync(ViewModel, paths, _currentRemotePath, dropPoint: null);
     }
 
     private async Task UploadLocalPathsAsync(
-        MainWindowViewModel vm,
+        SessionWindowViewModel vm,
         IReadOnlyList<string> localPaths,
         string remoteDir,
         (int X, int Y)? dropPoint)
@@ -357,6 +343,7 @@ public partial class MainWindow
 
     private void ShowTransferToast(string message, double progress, bool isIndeterminate)
     {
+        if (_disposed) return;
         _toastHideTimer.Stop();
         TransferToastText.Text = message;
         TransferToastProgress.IsIndeterminate = isIndeterminate;
@@ -367,6 +354,7 @@ public partial class MainWindow
 
     private void FinishTransferToast(string message)
     {
+        if (_disposed) return;
         TransferToastText.Text = message;
         TransferToastProgress.IsIndeterminate = false;
         TransferToastProgress.Value = 1;

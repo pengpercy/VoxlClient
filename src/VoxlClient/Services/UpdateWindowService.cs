@@ -51,7 +51,8 @@ public static class UpdateWindowService
             return;
 
         var viewModel = new UpdateViewModel(settingsService, loc);
-        if (!settingsService.Settings.AutoInstallUpdates)
+        if (!settingsService.Settings.AutoInstallUpdates ||
+            (OperatingSystem.IsLinux() && !UpdateApplier.IsLinuxAppImage))
         {
             if (_currentWindow is not null) return;
             viewModel.ShowAvailable(release);

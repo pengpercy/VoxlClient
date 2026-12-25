@@ -78,7 +78,7 @@
                                                      TextWrapping="Wrap" />
                             </ScrollViewer>
                         </Border>
-                        <CheckBox Grid.Row="4" IsChecked="{Binding AutoInstallUpdates}" Margin="0,12,0,0"
+                        <CheckBox Grid.Row="4" IsVisible="{Binding CanAutoInstall}" IsChecked="{Binding AutoInstallUpdates}" Margin="0,12,0,0"
                                   Foreground="#D1D1D6" FontSize="12.5"
                                   Content="{DynamicResource Str_UpdateAutoInstall}" />
                         <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
@@ -87,7 +87,7 @@
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                                 <Button Classes="UpdSecondary" Content="{DynamicResource Str_UpdateRemindLater}"
                                         Command="{Binding RemindMeLaterCommand}" />
-                                <Button Classes="UpdPrimary" Content="{DynamicResource Str_UpdateInstall}"
+                                <Button Classes="UpdPrimary" Content="{Binding InstallButtonText}"
                                         Command="{Binding InstallUpdateCommand}" IsDefault="True" />
                             </StackPanel>
                         </Grid>
