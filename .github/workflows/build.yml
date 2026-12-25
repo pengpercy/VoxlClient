@@ -54,8 +54,7 @@ jobs:
             $output = Join-Path $env:RUNNER_TEMP "voxlclient/$package"
             $publishOptions = @(
               '-c', 'Release', '-r', $runtime, '-o', 'build/VoxlClient',
-              '--artifacts-path', "$output/compile", '--self-contained',
-              '-p:PublishSingleFile=true', '-p:EnableCompressionInSingleFile=true'
+              '--artifacts-path', "$output/compile", '--self-contained'
             )
             if ($package -eq 'win7-x64') { $publishOptions += '-p:Win7Compat=true' }
 
@@ -158,7 +157,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: |
           dotnet publish src/VoxlClient/VoxlClient.csproj -c Release -o build/VoxlClient -r "$RUNTIME" \
-            --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
+            --self-contained
           mkdir -p "$RUNNER_TEMP/voxlclient/symbols"
           find build/VoxlClient -maxdepth 1 \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) \
             -exec mv {} "$RUNNER_TEMP/voxlclient/symbols/" \;
