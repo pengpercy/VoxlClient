@@ -73,4 +73,17 @@
     <x:String x:Key="Str_UpdateUpToDateDetail">{0} {1} 已是当前可用的最新版本。</x:String>
     <x:String x:Key="Str_UpdateStatusNoPackage">未找到适用于当前系统的安装包。</x:String>
     <x:String x:Key="Str_UpdateStatusFailed">更新失败。</x:String>
+    <x:String x:Key="Str_Files">文件</x:String>
+    <x:String x:Key="Str_FilesPanelTitle">远程文件</x:String>
+    <x:String x:Key="Str_FilesUpload">上传</x:String>
+    <x:String x:Key="Str_FilesDownload">下载</x:String>
+    <x:String x:Key="Str_FilesUp">上级目录</x:String>
+    <x:String x:Key="Str_FilesEmpty">此目录为空</x:String>
+    <x:String x:Key="Str_FilesDropHint">松开即可上传到远程桌面</x:String>
+    <x:String x:Key="Str_FilesUploading">正在上传 {0}…</x:String>
+    <x:String x:Key="Str_FilesUploaded">已上传 {0} 到 {1}</x:String>
+    <x:String x:Key="Str_FilesUploadedCount">已上传 {0} 个文件到 {1}</x:String>
+    <x:String x:Key="Str_FilesDownloading">正在下载 {0}…</x:String>
+    <x:String x:Key="Str_FilesDownloaded">已下载 {0}</x:String>
+    <x:String x:Key="Str_FilesDisabled">当前服务端未开启文件传输</x:String>
 </ResourceDictionary>

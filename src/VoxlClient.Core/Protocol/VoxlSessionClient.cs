@@ -38,6 +38,9 @@ public sealed class VoxlSessionClient : IAsyncDisposable
     public bool IsReadOnly { get; private set; }
     public bool SupportsResize { get; private set; }
     public double ResizeScale { get; private set; } = 1.0;
+    public ResolvedVoxlEndpoint? ActiveEndpoint { get; private set; }
+    public bool ActiveIgnoreTlsErrors { get; private set; }
+    public FilesConfig? Files { get; private set; }
 
     public event Action<string>? StatusChanged;
     public event Action<bool>? ConnectionStateChanged;
@@ -161,6 +164,8 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                 await ws.ConnectAsync(endpoint.WebSocketUri, invoker, ct);
                 hasEverConnected = true;
                 attempt = 0;
+                ActiveEndpoint = endpoint;
+                ActiveIgnoreTlsErrors = ignoreTlsErrors;
 
                 ConnectionStateChanged?.Invoke(true);
                 StatusChanged?.Invoke("已连接，等待远程桌面握手…");
@@ -230,6 +235,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
             finally
             {
                 _socket = null;
+                Files = null;
                 _decoderManager.Reset();
                 ConnectionStateChanged?.Invoke(false);
             }
@@ -341,6 +347,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                 IsReadOnly = msg.ReadOnly == true;
                 SupportsResize = msg.Resize is not null;
                 ResizeScale = msg.Resize?.Scale ?? 1.0;
+                Files = msg.Files;
 
                 var stripes = msg.GetStripeLayouts();
                 _decoderManager.Configure(msg.Width, msg.Height, stripes);

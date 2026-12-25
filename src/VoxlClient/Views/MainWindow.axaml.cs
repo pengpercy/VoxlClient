@@ -97,6 +97,29 @@ public partial class MainWindow : Window
         WindowsResizeFrame.Attach(this);
         MacTitleBarInsets.AttachTrafficLightsCentering(this, titleBarHeight: 48);
 
+        // Keep remote desktop resolution in sync on resize, scaling, and fullscreen toggles
+        // (whether triggered by macOS green button, HUD button, F11, or Cmd+Ctrl+F).
+        var lastWindowState = WindowState;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property != WindowStateProperty)
+                return;
+            var prev = lastWindowState;
+            lastWindowState = WindowState;
+            if (prev == WindowState.FullScreen || lastWindowState == WindowState.FullScreen)
+                ScheduleSessionResizeAfterTransition();
+        };
+        Resized += (_, _) =>
+        {
+            if (DataContext is MainWindowViewModel { IsInSessionView: true })
+                RemoteSurface.RequestDynamicResize();
+        };
+        ScalingChanged += (_, _) =>
+        {
+            if (DataContext is MainWindowViewModel { IsInSessionView: true })
+                RemoteSurface.RequestDynamicResize(immediate: true);
+        };
+
         if (OperatingSystem.IsMacOS())
         {
             Background = Brushes.Transparent;
@@ -189,6 +212,7 @@ public partial class MainWindow : Window
         };
 
         AttachMacNativeMenu(vm);
+        InitializeFileTransfer(vm);
 
         RemoteSurface.LocalClipboardTextRequested += async () =>
         {
@@ -410,6 +434,7 @@ public partial class MainWindow : Window
     {
         _hudHideTimer.Stop();
         _hudRevealTimer.Stop();
+        ResetFilesPanel();
         SetHudVisible(true);
         if (WindowState == WindowState.FullScreen)
             WindowState = _preSessionWindowState == WindowState.FullScreen ? WindowState.Normal : _preSessionWindowState;
@@ -556,6 +581,34 @@ public partial class MainWindow : Window
 
         vm.Localization.Changed += UpdateHeaders;
         MacMenuLocalization.AttachWindowMenu(this, vm.Localization);
+    }
+
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        // Guard ClickCount == 1 so double-click passes through to native zoom/maximize (avalonia-12-desktop-chrome §1).
+        if (e.ClickCount == 1 &&
+            WindowState != WindowState.FullScreen &&
+            e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            BeginMoveDrag(e);
+            e.Handled = true;
+        }
+    }
+
+    private void ScheduleSessionResizeAfterTransition()
+    {
+        if (DataContext is not MainWindowViewModel { IsInSessionView: true })
+            return;
+        Dispatcher.UIThread.Post(() => RemoteSurface.RequestDynamicResize(immediate: true), DispatcherPriority.Background);
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(420);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (DataContext is MainWindowViewModel { IsInSessionView: true })
+                    RemoteSurface.RequestDynamicResize(immediate: true);
+            }, DispatcherPriority.Background);
+        });
     }
 
     private void ToggleFullscreenState()

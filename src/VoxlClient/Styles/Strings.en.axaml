@@ -73,4 +73,17 @@
     <x:String x:Key="Str_UpdateUpToDateDetail">{0} {1} is currently the newest version available.</x:String>
     <x:String x:Key="Str_UpdateStatusNoPackage">No compatible update package found.</x:String>
     <x:String x:Key="Str_UpdateStatusFailed">Update failed.</x:String>
+    <x:String x:Key="Str_Files">Files</x:String>
+    <x:String x:Key="Str_FilesPanelTitle">Remote Files</x:String>
+    <x:String x:Key="Str_FilesUpload">Upload</x:String>
+    <x:String x:Key="Str_FilesDownload">Download</x:String>
+    <x:String x:Key="Str_FilesUp">Parent folder</x:String>
+    <x:String x:Key="Str_FilesEmpty">This folder is empty</x:String>
+    <x:String x:Key="Str_FilesDropHint">Drop files to upload to remote desktop</x:String>
+    <x:String x:Key="Str_FilesUploading">Uploading {0}…</x:String>
+    <x:String x:Key="Str_FilesUploaded">Uploaded {0} to {1}</x:String>
+    <x:String x:Key="Str_FilesUploadedCount">Uploaded {0} files to {1}</x:String>
+    <x:String x:Key="Str_FilesDownloading">Downloading {0}…</x:String>
+    <x:String x:Key="Str_FilesDownloaded">Downloaded {0}</x:String>
+    <x:String x:Key="Str_FilesDisabled">File transfer is disabled on the server</x:String>
 </ResourceDictionary>

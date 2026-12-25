@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VoxlClient.ViewModels"
+        xmlns:views="using:VoxlClient.Views"
         xmlns:controls="using:VoxlClient.Controls"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="VoxlClient.Views.MainWindow"
@@ -508,6 +509,7 @@
                     <!-- Sidebar Top Titlebar Area (empty drag track — stationary toggle floats above both columns) -->
                     <Border Grid.Row="0"
                             Background="Transparent"
+                            PointerPressed="OnTitleBarPointerPressed"
                             chrome:WindowDecorationProperties.ElementRole="TitleBar" />
 
                     <!-- Sidebar Search + Navigation with sliding active pill -->
@@ -560,6 +562,7 @@
                         BorderBrush="#181818"
                         BorderThickness="0,0,0,1"
                         Padding="16,0"
+                        PointerPressed="OnTitleBarPointerPressed"
                         chrome:WindowDecorationProperties.ElementRole="TitleBar">
                     <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                         <TextBlock x:Name="ToolbarTitleText"
@@ -774,7 +777,7 @@
         </Grid>
 
         <!-- ================= IMMERSIVE REMOTE DESKTOP SESSION ================= -->
-        <Grid IsVisible="{Binding IsInSessionView}" Background="#141414">
+        <Grid x:Name="SessionRoot" IsVisible="{Binding IsInSessionView}" Background="#141414" DragDrop.AllowDrop="True">
             <controls:VoxlSurfaceControl x:Name="RemoteSurface"
                                          Session="{Binding Session}"
                                          AutoResize="{Binding ActiveAutoResize}" />
@@ -866,6 +869,12 @@
                             <TextBlock Text="{DynamicResource Str_Clipboard}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="HudFilesButton" Classes="HudBtn" Click="OnToggleFilesPanelClick" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_FilesPanelTitle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconFolder}" />
+                            <TextBlock Text="{DynamicResource Str_Files}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button Classes="HudBtn" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="{DynamicResource Str_FullscreenTip}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Classes="hudGlyph" Data="{StaticResource IconFullscreen}" />
@@ -883,6 +892,127 @@
                             Padding="10,3"
                             FontSize="11"
                             FontWeight="Medium" />
+                </StackPanel>
+            </Border>
+
+            <!-- Drag-and-Drop Overlay over Remote Desktop -->
+            <Border x:Name="SessionDropOverlay"
+                    IsVisible="False"
+                    IsHitTestVisible="False"
+                    Background="#770A84FF"
+                    BorderBrush="#CC5AC8FA"
+                    BorderThickness="2"
+                    CornerRadius="12"
+                    Margin="16">
+                <Border Background="#CC1C1C1E" CornerRadius="10" Padding="24,14" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Path Data="{StaticResource IconUpload}" Stroke="#FFFFFF" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Str_FilesDropHint}" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Border>
+
+            <!-- Floating Remote Files Browser Drawer -->
+            <Border x:Name="RemoteFilesPanel"
+                    IsVisible="False"
+                    Width="350"
+                    MaxHeight="560"
+                    Margin="0,58,14,14"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Background="#EE242426"
+                    BorderBrush="#48484A"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    DragDrop.AllowDrop="True"
+                    chrome:WindowDecorationProperties.ElementRole="User">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                    <!-- Header -->
+                    <Border Grid.Row="0" Padding="14,10" BorderBrush="#38383A" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconFolder}" Stroke="#E5E5E7" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Str_FilesPanelTitle}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F2F2F7" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                <Button Classes="HudBtn" Padding="6,4" Click="OnFilesUpClick" ToolTip.Tip="{DynamicResource Str_FilesUp}">
+                                    <Path Classes="hudGlyph" Data="{StaticResource IconBack}" Width="11" Height="11" />
+                                </Button>
+                                <Button Classes="HudBtn" Padding="6,4" Click="OnFilesRefreshClick" ToolTip.Tip="{DynamicResource Str_Refresh}">
+                                    <Path Classes="hudGlyph" Data="{StaticResource IconRefresh}" />
+                                </Button>
+                                <Button Classes="HudBtn" Padding="8,4" Click="OnFilesUploadClick" ToolTip.Tip="{DynamicResource Str_FilesUpload}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Path Classes="hudGlyph" Data="{StaticResource IconUpload}" Width="12" Height="12" />
+                                        <TextBlock Text="{DynamicResource Str_FilesUpload}" FontSize="11.5" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="HudBtn" Padding="6,4" Click="OnCloseFilesPanelClick">
+                                    <Path Classes="hudGlyph" Data="{StaticResource IconClose}" Width="10" Height="10" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Current Path -->
+                    <Border Grid.Row="1" Background="#1D1D1F" Padding="12,6" BorderBrush="#343436" BorderThickness="0,0,0,1">
+                        <TextBlock x:Name="RemoteFilesPathText" Text="~/" FontSize="11.5" Foreground="#AEAEB2" TextTrimming="CharacterEllipsis" />
+                    </Border>
+
+                    <!-- File List -->
+                    <Panel Grid.Row="2" MinHeight="180" MaxHeight="390">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="RemoteFilesList" Padding="6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="views:RemoteFileRow">
+                                        <Border Background="Transparent" CornerRadius="6" Padding="8,6" DoubleTapped="OnRemoteFileRowDoubleTapped">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                                                <Path Grid.Column="0" Data="{StaticResource IconFolder}" Fill="#4DA3FF" Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsDir}" VerticalAlignment="Center" />
+                                                <Path Grid.Column="0" Data="{StaticResource IconFile}" Stroke="#B0B0B5" StrokeThickness="1.3" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" IsVisible="{Binding !IsDir}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" Foreground="#F2F2F7" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding DisplaySize}" FontSize="11" Foreground="#8E8E93" VerticalAlignment="Center" />
+                                                <Button Grid.Column="3" Classes="HudBtn" Padding="5,3" Click="OnRemoteFileDownloadClick" ToolTip.Tip="{DynamicResource Str_FilesDownload}">
+                                                    <Path Classes="hudGlyph" Data="{StaticResource IconDownload}" Width="12" Height="12" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock x:Name="RemoteFilesEmptyText"
+                                   Text="{DynamicResource Str_FilesEmpty}"
+                                   FontSize="12"
+                                   Foreground="#8E8E93"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   IsVisible="False" />
+                    </Panel>
+
+                    <!-- Status Footer -->
+                    <Border Grid.Row="3" Padding="12,7" BorderBrush="#343436" BorderThickness="0,1,0,0">
+                        <TextBlock x:Name="RemoteFilesStatusText" FontSize="11" Foreground="#98989D" TextTrimming="CharacterEllipsis" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Bottom-Right Transfer Progress Toast -->
+            <Border x:Name="TransferToast"
+                    IsVisible="False"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,18,18"
+                    MinWidth="240"
+                    MaxWidth="360"
+                    Background="#EA262628"
+                    BorderBrush="#48484A"
+                    BorderThickness="1"
+                    CornerRadius="9"
+                    Padding="14,10"
+                    IsHitTestVisible="False">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="TransferToastText" FontSize="12" Foreground="#F2F2F7" TextTrimming="CharacterEllipsis" />
+                    <ProgressBar x:Name="TransferToastProgress" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Foreground="#0A84FF" Background="#3E3E40" />
                 </StackPanel>
             </Border>
         </Grid>

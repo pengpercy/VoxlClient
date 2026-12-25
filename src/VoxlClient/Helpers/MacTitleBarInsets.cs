@@ -63,13 +63,30 @@ public static class MacTitleBarInsets
             TryCenterTrafficLights(handle, titleBarHeight);
         }
 
+        void ScheduleRecenterAfterTransition()
+        {
+            Dispatcher.UIThread.Post(Recenter, DispatcherPriority.Background);
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(400);
+                Dispatcher.UIThread.Post(Recenter, DispatcherPriority.Background);
+            });
+        }
+
+        var lastState = window.WindowState;
         window.Opened += (_, _) => Recenter();
         window.Resized += (_, _) => Recenter();
         window.Activated += (_, _) => Recenter();
         window.ScalingChanged += (_, _) => Recenter();
         window.PropertyChanged += (_, e) =>
         {
-            if (e.Property == Window.WindowStateProperty) Recenter();
+            if (e.Property != Window.WindowStateProperty) return;
+            var wasFullScreen = lastState == WindowState.FullScreen;
+            lastState = window.WindowState;
+            if (wasFullScreen && lastState != WindowState.FullScreen)
+                ScheduleRecenterAfterTransition();
+            else
+                Recenter();
         };
         window.ActualThemeVariantChanged += (_, _) =>
             Dispatcher.UIThread.Post(Recenter, DispatcherPriority.Background);

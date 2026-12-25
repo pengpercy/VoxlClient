@@ -46,6 +46,10 @@ public sealed class VoxlSurfaceControl : Control
     }
 
     public event Func<Task<string?>>? LocalClipboardTextRequested;
+    public event Func<Task<bool>>? LocalFilesPasteInterceptRequested;
+
+    public bool TryMapPointToDesktop(Point point, out int deskX, out int deskY)
+        => TryMapToDesktop(point, out deskX, out deskY);
 
     /// <summary>
     /// Captures the latest rendered remote desktop frame as a PNG thumbnail for the device card.
@@ -122,7 +126,7 @@ public sealed class VoxlSurfaceControl : Control
     {
         Dispatcher.UIThread.Post(() =>
         {
-            ScheduleDynamicResize();
+            RequestDynamicResize(immediate: true);
             InvalidateVisual();
         });
     }
@@ -416,7 +420,7 @@ public sealed class VoxlSurfaceControl : Control
             ? e.KeyModifiers.HasFlag(KeyModifiers.Meta)
             : e.KeyModifiers.HasFlag(KeyModifiers.Control);
 
-        if (accel && e.Key == Key.V && LocalClipboardTextRequested is not null)
+        if (accel && e.Key == Key.V && (LocalClipboardTextRequested is not null || LocalFilesPasteInterceptRequested is not null))
         {
             _ = SyncClipboardAndPasteAsync(session, keysym, localIsMac && e.KeyModifiers.HasFlag(KeyModifiers.Meta));
             e.Handled = true;
@@ -443,6 +447,9 @@ public sealed class VoxlSurfaceControl : Control
     {
         try
         {
+            if (LocalFilesPasteInterceptRequested is not null && await LocalFilesPasteInterceptRequested.Invoke())
+                return;
+
             if (LocalClipboardTextRequested is not null)
             {
                 var text = await LocalClipboardTextRequested.Invoke();
@@ -515,7 +522,10 @@ public sealed class VoxlSurfaceControl : Control
         _session?.SendReleaseAll();
     }
 
-    private void ScheduleDynamicResize()
+    public void RequestDynamicResize(bool immediate = false)
+        => ScheduleDynamicResize(immediate);
+
+    private void ScheduleDynamicResize(bool immediate = false)
     {
         var session = _session;
         if (!AutoResize || session is null || !session.IsConnected || !session.SupportsResize)
@@ -531,6 +541,14 @@ public sealed class VoxlSurfaceControl : Control
 
         _resizeDebounceCts?.Cancel();
         _resizeDebounceCts?.Dispose();
+        if (immediate)
+        {
+            _resizeDebounceCts = null;
+            if (w != session.DesktopWidth || h != session.DesktopHeight)
+                session.SendResize(w, h);
+            return;
+        }
+
         var cts = new CancellationTokenSource();
         _resizeDebounceCts = cts;
 
@@ -538,7 +556,7 @@ public sealed class VoxlSurfaceControl : Control
         {
             try
             {
-                await Task.Delay(250, cts.Token);
+                await Task.Delay(100, cts.Token);
                 if (session.IsConnected && (w != session.DesktopWidth || h != session.DesktopHeight))
                 {
                     session.SendResize(w, h);

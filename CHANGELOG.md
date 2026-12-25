@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.2 - 2026-12-26
+
+### 中文
+- 新增完整文件传输功能（方案 A，对接 `tembo/voxl` 原生 `/files/*` 与 `/files/drop*` 接口）：
+  - 支持直接将本地文件/文件夹拖拽到远程桌面窗口上传（Linux X11 下支持按鼠标坐标投递到目标应用）。
+  - 支持在远程桌面中 `Cmd+V` / `Ctrl+V` 直接粘贴上传本地剪贴板中的文件。
+  - 顶部悬浮工具栏新增「文件」抽屉面板：浏览远端目录、上传多文件/文件夹、下载文件或文件夹（自动打包 `.zip`），附带右下角传输进度提示。
+- 修复 macOS 退出全屏后窗口标题栏无法拖拽的问题（延迟居中交通灯并补充单机 `BeginMoveDrag` 处理，不影响双击缩放）。
+- 统一 macOS 绿色全屏按钮与悬浮工具栏全屏按钮的行为；窗口尺寸、DPI 缩放或全屏状态变化时及时同步远端分辨率（防抖缩短至 100 ms，并在动画结束后二次校准）。
+
+### English
+- Added full file transfer support (Option A, backed by `tembo/voxl`'s `/files/*` and `/files/drop*` APIs):
+  - Drag and drop local files/folders directly onto the remote desktop (with pointer-coordinate X11 drop handoff on Linux).
+  - Paste local clipboard files directly with `Cmd+V` / `Ctrl+V` to upload to the remote upload folder.
+  - Added a floating "Files" drawer in the session HUD to browse remote directories, upload files/folders, and download files or folders (streamed as `.zip`), with bottom-right progress toast.
+- Fixed window title bar dragging becoming unresponsive after exiting macOS native fullscreen (deferred traffic-light recentering and guarded single-click `BeginMoveDrag`).
+- Unified macOS green-button fullscreen and HUD fullscreen behavior; remote resolution now resyncs promptly on resize, DPI scaling, and fullscreen transitions.
+
 ## 0.1.1 - 2026-12-26
 
 ### 中文
