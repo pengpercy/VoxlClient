@@ -1,0 +1,34 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VoxlClient.ViewModels"
+             x:Class="VoxlClient.App"
+             x:DataType="vm:MainWindowViewModel"
+             Name="VoxlClient"
+             RequestedThemeVariant="Dark">
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="{DynamicResource Str_SwitchLanguage}" Command="{Binding ToggleLanguageCommand}" />
+        </NativeMenu>
+    </NativeMenu.Menu>
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary x:Key="EnglishStrings">
+                <ResourceDictionary.MergedDictionaries>
+                    <ResourceInclude Source="avares://VoxlClient/Styles/Strings.en.axaml" />
+                </ResourceDictionary.MergedDictionaries>
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="ChineseStrings">
+                <ResourceDictionary.MergedDictionaries>
+                    <ResourceInclude Source="avares://VoxlClient/Styles/Strings.zh.axaml" />
+                </ResourceDictionary.MergedDictionaries>
+            </ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://VoxlClient/Styles/Icons.axaml" />
+                <ResourceInclude Source="avares://VoxlClient/Styles/WindowChrome.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <Fluent2Theme />
+    </Application.Styles>
+</Application>

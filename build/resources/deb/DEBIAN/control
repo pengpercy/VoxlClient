@@ -1,0 +1,9 @@
+Package: voxlclient
+Version: 0.1.0
+Priority: optional
+Depends: libx11-6, libice6, libsm6, libicu | libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu69 | libicu68 | libicu67 | libicu66 | libicu65 | libicu63 | libicu60 | libicu57 | libicu55 | libicu52, xdg-utils
+Recommends: libavcodec61 | libavcodec60 | libavcodec59 | libavcodec58
+Architecture: amd64
+Installed-Size: 30000
+Maintainer: pengpercy
+Description: Native Cross-Platform Remote Desktop Client for tembo/voxl (H.264 over WebSocket)

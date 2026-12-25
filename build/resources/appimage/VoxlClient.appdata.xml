@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+	<id>com.VoxlClient.app</id>
+	<metadata_license>MIT</metadata_license>
+	<project_license>MIT</project_license>
+	<name>VoxlClient</name>
+	<summary>Native Cross-Platform Remote Desktop Client for Voxl</summary>
+	<description>
+		<p>Fast, low-latency native desktop client for tembo/voxl featuring hardware H.264 multi-stripe decoding, full shortcut capture, mouse/keyboard/clipboard sync, and multi-VPS connection management.</p>
+	</description>
+	<url type="homepage">https://github.com/pengpercy/VoxlClient</url>
+	<launchable type="desktop-id">com.VoxlClient.app.desktop</launchable>
+</component>

@@ -1,0 +1,64 @@
+using Avalonia;
+using Avalonia.Media;
+using VoxlClient.Helpers;
+using VoxlClient.Services;
+
+namespace VoxlClient;
+
+sealed class Program
+{
+    private const string AppId = "VoxlClient";
+
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", true);
+        }
+
+        // Single-instance check before BuildAvaloniaApp() (follows avalonia-12-desktop-chrome skill)
+        if (SingleInstanceService.TryCreate(AppId, out var singleInstance))
+        {
+            App.SingleInstance = singleInstance;
+        }
+        else if (SingleInstanceService.NotifyExisting(AppId))
+        {
+            return;
+        }
+
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
+
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        var builder = AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .WithInterFont()
+            .LogToTrace()
+            .With(new MacOSPlatformOptions
+            {
+                DisableDefaultApplicationMenuItems = false,
+                DisableSetProcessName = true,
+                DisableAvaloniaAppDelegate = false
+            });
+
+        if (OperatingSystem.IsLinux())
+        {
+            builder.With(new FontManagerOptions
+            {
+                DefaultFamilyName = "fonts:Inter#Inter"
+            });
+
+#pragma warning disable AVALONIA_X11_CSD
+            builder.With(new X11PlatformOptions
+            {
+                EnableDrawnDecorations = DesktopWindowChrome.LinuxButtonSide is not null,
+                WmClass = "voxlclient"
+            });
+#pragma warning restore AVALONIA_X11_CSD
+        }
+
+        return builder;
+    }
+}

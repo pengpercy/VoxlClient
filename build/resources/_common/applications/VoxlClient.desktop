@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=VoxlClient
+Comment=Native Cross-Platform Remote Desktop Client for Voxl
+Exec=/opt/VoxlClient/VoxlClient
+Icon=/usr/share/icons/VoxlClient.png
+Terminal=false
+Type=Application
+Categories=Network;RemoteAccess;Utility;
+StartupWMClass=voxlclient

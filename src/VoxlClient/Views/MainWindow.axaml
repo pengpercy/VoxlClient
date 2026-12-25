@@ -1,0 +1,1005 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VoxlClient.ViewModels"
+        xmlns:controls="using:VoxlClient.Controls"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="VoxlClient.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="VoxlClient"
+        Icon="avares://VoxlClient/Assets/app_icon.png"
+        Width="1320" Height="820"
+        MinWidth="880" MinHeight="560"
+        ExtendClientAreaToDecorationsHint="True"
+        WindowDecorations="Full"
+        ExtendClientAreaTitleBarHeightHint="48"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
+        UseLayoutRounding="True"
+        Background="#222222">
+
+    <Window.Resources>
+        <!-- Native macOS Dark TextBox ControlTheme (eliminates Fluent bottom underline & vertical misalignment) -->
+        <ControlTheme x:Key="MacTextBoxTheme" TargetType="TextBox">
+            <Setter Property="Background" Value="#343434" />
+            <Setter Property="Foreground" Value="#F2F2F7" />
+            <Setter Property="CaretBrush" Value="#F2F2F7" />
+            <Setter Property="SelectionBrush" Value="#4D0A84FF" />
+            <Setter Property="BorderBrush" Value="#4C4C4E" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <Border x:Name="PART_BorderElement"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                MinHeight="{TemplateBinding MinHeight}">
+                            <Grid Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+                                <TextBlock x:Name="PART_Watermark"
+                                           Text="{TemplateBinding PlaceholderText}"
+                                           Foreground="#8E8E93"
+                                           FontSize="{TemplateBinding FontSize}"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <ScrollViewer x:Name="PART_ScrollViewer"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Hidden"
+                                              VerticalAlignment="Center">
+                                    <TextPresenter x:Name="PART_TextPresenter"
+                                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                                   TextAlignment="{TemplateBinding TextAlignment}"
+                                                   TextWrapping="NoWrap"
+                                                   PasswordChar="{TemplateBinding PasswordChar}"
+                                                   RevealPassword="{TemplateBinding RevealPassword}"
+                                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                                   CaretBrush="{TemplateBinding CaretBrush}"
+                                                   VerticalAlignment="Center" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="PART_FocusRing"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderBrush="#0A84FF"
+                                BorderThickness="2"
+                                IsHitTestVisible="False"
+                                IsVisible="False" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
+                <Setter Property="BorderBrush" Value="#636366" />
+            </Style>
+            <Style Selector="^:focus /template/ Border#PART_FocusRing">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ControlTheme>
+
+        <!-- Native macOS Sidebar SearchBox ControlTheme (icon + text inside one unified pill) -->
+        <ControlTheme x:Key="MacSearchBoxTheme" TargetType="TextBox">
+            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Foreground" Value="#F2F2F7" />
+            <Setter Property="CaretBrush" Value="#F2F2F7" />
+            <Setter Property="SelectionBrush" Value="#4D0A84FF" />
+            <Setter Property="BorderBrush" Value="#22FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <Border x:Name="PART_BorderElement"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                MinHeight="{TemplateBinding MinHeight}">
+                            <Grid ColumnDefinitions="Auto,*" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+                                <Path Grid.Column="0"
+                                      Data="{StaticResource IconSearch}"
+                                      Stroke="#A1A1A6"
+                                      StrokeThickness="1.4"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      Width="13" Height="13"
+                                      Stretch="Uniform"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,7,0"
+                                      IsHitTestVisible="False" />
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PART_Watermark"
+                                               Text="{TemplateBinding PlaceholderText}"
+                                               Foreground="#A1A1A6"
+                                               FontSize="{TemplateBinding FontSize}"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False"
+                                               IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    <ScrollViewer x:Name="PART_ScrollViewer"
+                                                  HorizontalScrollBarVisibility="Hidden"
+                                                  VerticalScrollBarVisibility="Hidden"
+                                                  VerticalAlignment="Center">
+                                        <TextPresenter x:Name="PART_TextPresenter"
+                                                       Text="{TemplateBinding Text, Mode=TwoWay}"
+                                                       CaretIndex="{TemplateBinding CaretIndex}"
+                                                       SelectionStart="{TemplateBinding SelectionStart}"
+                                                       SelectionEnd="{TemplateBinding SelectionEnd}"
+                                                       TextAlignment="{TemplateBinding TextAlignment}"
+                                                       TextWrapping="NoWrap"
+                                                       SelectionBrush="{TemplateBinding SelectionBrush}"
+                                                       CaretBrush="{TemplateBinding CaretBrush}"
+                                                       VerticalAlignment="Center" />
+                                    </ScrollViewer>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="PART_FocusRing"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderBrush="#0A84FF"
+                                BorderThickness="2"
+                                IsHitTestVisible="False"
+                                IsVisible="False" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
+                <Setter Property="BorderBrush" Value="#3AFFFFFF" />
+            </Style>
+            <Style Selector="^:focus /template/ Border#PART_BorderElement">
+                <Setter Property="Background" Value="#30FFFFFF" />
+            </Style>
+            <Style Selector="^:focus /template/ Border#PART_FocusRing">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ControlTheme>
+
+        <!-- Native macOS Dark CheckBox ControlTheme (#0A84FF blue checked state) -->
+        <ControlTheme x:Key="MacCheckBoxTheme" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E5E5E7" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Background="Transparent">
+                        <Border x:Name="CheckBoxFace"
+                                Width="15" Height="15"
+                                CornerRadius="3.5"
+                                Background="#48484A"
+                                BorderBrush="#636366"
+                                BorderThickness="1"
+                                VerticalAlignment="Center">
+                            <Path x:Name="CheckMark"
+                                  Data="{StaticResource IconCheck}"
+                                  Stroke="#FFFFFF"
+                                  StrokeThickness="1.8"
+                                  StrokeLineCap="Round"
+                                  StrokeJoin="Round"
+                                  Width="9" Height="9"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  IsVisible="False" />
+                        </Border>
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          VerticalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#CheckBoxFace">
+                <Setter Property="BorderBrush" Value="#8E8E93" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#CheckBoxFace">
+                <Setter Property="Background" Value="#0A84FF" />
+                <Setter Property="BorderBrush" Value="#0A84FF" />
+            </Style>
+            <Style Selector="^:checked /template/ Path#CheckMark">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ControlTheme>
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- Apply macOS ControlThemes globally inside MainWindow -->
+        <Style Selector="TextBox">
+            <Setter Property="Theme" Value="{StaticResource MacTextBoxTheme}" />
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="Theme" Value="{StaticResource MacCheckBoxTheme}" />
+        </Style>
+
+        <!-- Native macOS translucent sidebar when NSVisualEffectMaterialSidebar is active -->
+        <Style Selector="Window.nativeSidebar Border#SidebarHost">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <!-- Crisp PostDesk-style vector icon paths sized to match Windows App -->
+        <Style Selector="Path.glyph">
+            <Setter Property="Stroke" Value="#C4C4C6" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.navGlyph">
+            <Setter Property="Stroke" Value="#32ADE6" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.hudGlyph">
+            <Setter Property="Stroke" Value="#E5E5E7" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- macOS Sidebar Nav Row (calm, no hover box — active state driven purely by sliding NavActivePill) -->
+        <Style Selector="Button.MacNav">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E5E5E7" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.MacNav.Active">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+
+        <!-- Calm Group Header Button (hand cursor only, no hover highlight) -->
+        <Style Selector="Button.GroupHeaderBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <!-- Group Collapse Chevron (smooth 0deg <-> -90deg rotation) -->
+        <Style Selector="Path.groupChevron">
+            <Setter Property="Stroke" Value="#98989D" />
+            <Setter Property="StrokeThickness" Value="1.6" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Path.groupChevron.expanded">
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+        </Style>
+
+        <!-- Compact refined macOS ContextMenu matching Windows App screenshot -->
+        <Style Selector="ContextMenu">
+            <Setter Property="Background" Value="#EC343436" />
+            <Setter Property="BorderBrush" Value="#525254" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="MinWidth" Value="116" />
+        </Style>
+        <Style Selector="ContextMenu MenuItem">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#F2F2F7" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="ContextMenu MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="#0A84FF" />
+        </Style>
+        <Style Selector="ContextMenu Separator">
+            <Setter Property="Background" Value="#4E4E50" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="8,3" />
+        </Style>
+
+        <!-- Monochrome macOS Toolbar Icon Button -->
+        <Style Selector="Button.MacTool">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#C4C4C6" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.MacTool:pointerover">
+            <Setter Property="Background" Value="#353537" />
+        </Style>
+        <Style Selector="Button.MacTool.Active">
+            <Setter Property="Background" Value="#3B3B3D" />
+        </Style>
+
+        <!-- macOS Segmented Tab Button inside Modal -->
+        <Style Selector="Button.MacSeg">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#D1D1D6" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="18,4" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Button.MacSeg.Active">
+            <Setter Property="Background" Value="#636366" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+
+        <!-- macOS Modal Action Buttons -->
+        <Style Selector="Button.MacCancel">
+            <Setter Property="Background" Value="#4A4A4C" />
+            <Setter Property="Foreground" Value="#EBEBEB" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="18,5" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.MacCancel:pointerover">
+            <Setter Property="Background" Value="#5A5A5C" />
+        </Style>
+
+        <Style Selector="Button.MacPrimary">
+            <Setter Property="Background" Value="#0A84FF" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="18,5" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.MacPrimary:pointerover">
+            <Setter Property="Background" Value="#2196FF" />
+        </Style>
+
+        <!-- Full-bleed Windows App Device Thumbnail Card (blue hover ring + 3 circular hover action icons) -->
+        <Style Selector="Border.WinAppCard">
+            <Setter Property="Background" Value="#2E2E30" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Border.WinAppCard Border.CardRing">
+            <Setter Property="BorderBrush" Value="#1EFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+        <Style Selector="Border.WinAppCard:pointerover Border.CardRing">
+            <Setter Property="BorderBrush" Value="#0A84FF" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.WinAppCard StackPanel.CardHoverActions">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.WinAppCard:pointerover StackPanel.CardHoverActions">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+        <Style Selector="Border.WinAppCard:pointerover Border.StaticFavBadge">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.CardActionBtn">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="#CC363638" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.CardActionBtn:pointerover">
+            <Setter Property="Background" Value="#EE4C4C4E" />
+        </Style>
+
+        <!-- Floating Session HUD Action -->
+        <Style Selector="Button.HudBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E5E5E7" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.HudBtn:pointerover">
+            <Setter Property="Background" Value="#3A3A3C" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.HudBtn.Pinned">
+            <Setter Property="Background" Value="#330A84FF" />
+        </Style>
+        <Style Selector="Button.HudBtn.Pinned Path.hudGlyph">
+            <Setter Property="Stroke" Value="#0A84FF" />
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <!-- ================= MAIN DASHBOARD (Windows App macOS Style) ================= -->
+        <Grid x:Name="DashboardGrid" IsVisible="{Binding !IsInSessionView}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="212" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left macOS Native Vibrancy Sidebar (slides smoothly via SidebarColumn animation) -->
+            <Border x:Name="SidebarHost"
+                    Grid.Column="0"
+                    Width="212"
+                    HorizontalAlignment="Right"
+                    Background="#3A3A3C"
+                    BorderBrush="#1A1A1A"
+                    BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="48,*">
+                    <!-- Sidebar Top Titlebar Area (empty drag track — stationary toggle floats above both columns) -->
+                    <Border Grid.Row="0"
+                            Background="Transparent"
+                            chrome:WindowDecorationProperties.ElementRole="TitleBar" />
+
+                    <!-- Sidebar Search + Navigation with sliding active pill -->
+                    <StackPanel Grid.Row="1" Margin="10,4,10,12" Spacing="12">
+                        <!-- Top Search Input inside Sidebar (unified full-width macOS search pill) -->
+                        <TextBox Theme="{StaticResource MacSearchBoxTheme}"
+                                 Text="{Binding SearchQuery}"
+                                 PlaceholderText="{DynamicResource Str_Search}"
+                                 HorizontalAlignment="Stretch" />
+
+                        <!-- 3 Clean macOS Navigation Items + smooth sliding active pill -->
+                        <Panel>
+                            <Border x:Name="NavActivePill"
+                                    Height="32"
+                                    CornerRadius="6"
+                                    Background="#36FFFFFF"
+                                    VerticalAlignment="Top"
+                                    HorizontalAlignment="Stretch"
+                                    IsHitTestVisible="False" />
+                            <StackPanel Spacing="3">
+                                <Button Classes="MacNav" Classes.Active="{Binding IsFavoritesNav}" Command="{Binding SelectNavCommand}" CommandParameter="favorites">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Path Classes="navGlyph" Data="{StaticResource IconStar}" />
+                                        <TextBlock Text="{DynamicResource Str_Favorites}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="MacNav" Classes.Active="{Binding IsDevicesNav}" Command="{Binding SelectNavCommand}" CommandParameter="devices">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Path Classes="navGlyph" Data="{StaticResource IconMonitor}" />
+                                        <TextBlock Text="{DynamicResource Str_Devices}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="MacNav" Classes.Active="{Binding IsRecentNav}" Command="{Binding SelectNavCommand}" CommandParameter="recent">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Path Classes="navGlyph" Data="{StaticResource IconHistory}" />
+                                        <TextBlock Text="{DynamicResource Str_Recent}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Panel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Right Main Area (#222222) -->
+            <Grid Grid.Column="1" RowDefinitions="48,*">
+                <!-- Unified Neutral macOS Toolbar (#262626, draggable TitleBar) -->
+                <Border Grid.Row="0"
+                        Background="#262626"
+                        BorderBrush="#181818"
+                        BorderThickness="0,0,0,1"
+                        Padding="16,0"
+                        chrome:WindowDecorationProperties.ElementRole="TitleBar">
+                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                        <TextBlock x:Name="ToolbarTitleText"
+                                   Grid.Column="0"
+                                   Text="{Binding PageHeading}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#EBEBEB"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+
+                        <!-- Right Monochrome Icon Buttons (reserves right clearance on Windows / Linux right-side buttons) -->
+                        <StackPanel x:Name="ToolbarRightActions" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" chrome:WindowDecorationProperties.ElementRole="User">
+                            <Button Classes="MacTool" Classes.Active="{Binding IsGridView}" Command="{Binding SetGridViewCommand}" ToolTip.Tip="{DynamicResource Str_GridView}">
+                                <Path Classes="glyph" Data="{StaticResource IconGrid}" />
+                            </Button>
+                            <Button Classes="MacTool" Classes.Active="{Binding IsListView}" Command="{Binding SetListViewCommand}" ToolTip.Tip="{DynamicResource Str_ListView}">
+                                <Path Classes="glyph" Data="{StaticResource IconList}" />
+                            </Button>
+                            <Button Classes="MacTool" Command="{Binding ToggleSortOrderCommand}" ToolTip.Tip="{DynamicResource Str_SortByName}">
+                                <Path Classes="glyph" Data="{StaticResource IconSort}" />
+                            </Button>
+                            <Button Classes="MacTool" Command="{Binding OpenAddDeviceDialogCommand}" ToolTip.Tip="{DynamicResource Str_AddDevice}">
+                                <Path Classes="glyph" Data="{StaticResource IconAdd}" Stroke="#EBEBEB" />
+                            </Button>
+                            <Button Classes="MacTool" Command="{Binding RefreshDevicesCommand}" ToolTip.Tip="{DynamicResource Str_Refresh}">
+                                <Path Classes="glyph" Data="{StaticResource IconRefresh}" />
+                            </Button>
+                            <Button Classes="MacTool" Command="{Binding ToggleLanguageCommand}" ToolTip.Tip="{DynamicResource Str_SwitchLanguage}">
+                                <Path Classes="glyph" Data="{StaticResource IconGlobe}" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Devices Canvas -->
+                <Grid Grid.Row="1" Background="#222222">
+                    <ScrollViewer Padding="20,14" IsVisible="{Binding HasVisibleHosts}">
+                        <StackPanel Spacing="12">
+                            <!-- Collapsible Section Header (vertically centered animated chevron, hand cursor only) -->
+                            <Button Classes="GroupHeaderBtn" Command="{Binding ToggleGroupExpandedCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <Path Classes="groupChevron" Classes.expanded="{Binding IsGroupExpanded}" Data="{StaticResource IconDown}" />
+                                    <TextBlock Text="{Binding GroupHeading}" FontSize="15" FontWeight="Bold" Foreground="#E5E5E7" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Smooth Collapsible Device Container with Animated Grid <-> List Crossfade -->
+                            <controls:CollapsibleSection IsOpen="{Binding IsGroupExpanded}">
+                                <Panel>
+                                    <!-- Grid of Pure Full-Bleed 16:10 Thumbnail Cards -->
+                                    <ItemsControl x:Name="GridViewHost" ItemsSource="{Binding VisibleHosts}" IsVisible="True">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HostItemViewModel">
+                                                <Border Classes="WinAppCard"
+                                                        Width="336"
+                                                        Height="206"
+                                                        Margin="0,0,16,16"
+                                                        ClipToBounds="True"
+                                                        DoubleTapped="OnDeviceCardDoubleTapped">
+                                                    <Border.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="{DynamicResource Str_Connect}" Click="OnConnectMenuClick" />
+                                                            <Separator />
+                                                            <MenuItem Header="{DynamicResource Str_Edit}" Click="OnEditMenuClick" />
+                                                            <MenuItem Header="{DynamicResource Str_Duplicate}" Click="OnDuplicateMenuClick" />
+                                                            <MenuItem Header="{DynamicResource Str_Delete}" Click="OnDeleteMenuClick" />
+                                                            <Separator />
+                                                            <MenuItem Header="{Binding FavoriteMenuLabel}" Click="OnFavoriteMenuClick" />
+                                                        </ContextMenu>
+                                                    </Border.ContextMenu>
+
+                                                    <Grid>
+                                                        <Border IsVisible="{Binding !HasThumbnail}">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                                                    <GradientStop Color="#2B3E50" Offset="0" />
+                                                                    <GradientStop Color="#36536E" Offset="0.55" />
+                                                                    <GradientStop Color="#233240" Offset="1" />
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                            <TextBlock Text="{Binding Address}" FontSize="12" Foreground="#99FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+
+                                                        <Image Source="{Binding Thumbnail}"
+                                                               Stretch="UniformToFill"
+                                                               IsVisible="{Binding HasThumbnail}" />
+
+                                                        <Border VerticalAlignment="Bottom" Height="64" IsHitTestVisible="False">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                                                    <GradientStop Color="#00000000" Offset="0" />
+                                                                    <GradientStop Color="#B3000000" Offset="1" />
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                        </Border>
+
+                                                        <!-- Bottom-left device alias (always visible) -->
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="14"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="#FFFFFF"
+                                                                   HorizontalAlignment="Left"
+                                                                   VerticalAlignment="Bottom"
+                                                                   Margin="14,0,14,12"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   IsHitTestVisible="False" />
+
+                                                        <!-- Resting favorite badge (visible only when favorited and not hovering) -->
+                                                        <Border Classes="StaticFavBadge"
+                                                                IsVisible="{Binding IsFavorite}"
+                                                                Width="28" Height="28"
+                                                                CornerRadius="14"
+                                                                Background="#CC363638"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Top"
+                                                                Margin="0,10,10,0"
+                                                                IsHitTestVisible="False">
+                                                            <Path Data="{StaticResource IconStar}" Fill="#FFFFFF" Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+
+                                                        <!-- Hover top-right 3 circular action icons: Edit (pencil), Delete (trash), Favorite (star) -->
+                                                        <StackPanel Classes="CardHoverActions"
+                                                                    Orientation="Horizontal"
+                                                                    Spacing="8"
+                                                                    HorizontalAlignment="Right"
+                                                                    VerticalAlignment="Top"
+                                                                    Margin="0,10,10,0">
+                                                            <Button Classes="CardActionBtn" Click="OnEditButtonClick">
+                                                                <Path Data="{StaticResource IconEdit}" Stroke="#FFFFFF" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" />
+                                                            </Button>
+                                                            <Button Classes="CardActionBtn" Click="OnDeleteButtonClick">
+                                                                <Path Data="{StaticResource IconTrash}" Stroke="#FFFFFF" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" />
+                                                            </Button>
+                                                            <Button Classes="CardActionBtn" Click="OnFavoriteButtonClick">
+                                                                <Panel Width="13" Height="13">
+                                                                    <Path Data="{StaticResource IconStar}" Stroke="#FFFFFF" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" IsVisible="{Binding !IsFavorite}" />
+                                                                    <Path Data="{StaticResource IconStar}" Fill="#FFFFFF" Width="13" Height="13" Stretch="Uniform" IsVisible="{Binding IsFavorite}" />
+                                                                </Panel>
+                                                            </Button>
+                                                        </StackPanel>
+
+                                                        <!-- Crisp continuous overlay border so clipped thumbnail never notches corners -->
+                                                        <Border Classes="CardRing" IsHitTestVisible="False" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Clean List View -->
+                                    <ItemsControl x:Name="ListViewHost" ItemsSource="{Binding VisibleHosts}" IsVisible="False" Opacity="0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HostItemViewModel">
+                                                <Border Classes="WinAppCard" Padding="12,9" Margin="0,0,0,8" DoubleTapped="OnDeviceCardDoubleTapped">
+                                                    <Border.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="{DynamicResource Str_Connect}" Click="OnConnectMenuClick" />
+                                                            <Separator />
+                                                            <MenuItem Header="{DynamicResource Str_Edit}" Click="OnEditMenuClick" />
+                                                            <MenuItem Header="{DynamicResource Str_Duplicate}" Click="OnDuplicateMenuClick" />
+                                                            <MenuItem Header="{DynamicResource Str_Delete}" Click="OnDeleteMenuClick" />
+                                                            <Separator />
+                                                            <MenuItem Header="{Binding FavoriteMenuLabel}" Click="OnFavoriteMenuClick" />
+                                                        </ContextMenu>
+                                                    </Border.ContextMenu>
+                                                    <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12">
+                                                        <Border Grid.Column="0" Width="56" Height="36" CornerRadius="5" Background="#2B3E50" ClipToBounds="True">
+                                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="#F2F2F7" />
+                                                            <TextBlock Text="{Binding Address}" FontSize="12" Foreground="#98989D" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding LastConnectedText}" FontSize="11" Foreground="#8E8E93" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Panel>
+                            </controls:CollapsibleSection>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Empty State -->
+                    <StackPanel IsVisible="{Binding !HasVisibleHosts}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="360">
+                        <TextBlock Text="{DynamicResource Str_EmptyTitle}" FontSize="16" FontWeight="SemiBold" Foreground="#E5E5E7" HorizontalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Str_EmptyDesc}"
+                                   FontSize="13" Foreground="#98989D" TextAlignment="Center" TextWrapping="Wrap" />
+                        <Button Classes="MacPrimary" Content="{DynamicResource Str_AddDevice}" Command="{Binding OpenAddDeviceDialogCommand}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- Single Stationary Sidebar Toggle Button (stays rock-solid while sidebar slides underneath) -->
+            <Button x:Name="StationarySidebarToggle"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="2"
+                    ZIndex="10"
+                    Classes="MacTool"
+                    Command="{Binding ToggleSidebarCommand}"
+                    ToolTip.Tip="{DynamicResource Str_ToggleSidebar}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Margin="82,10,0,0"
+                    chrome:WindowDecorationProperties.ElementRole="User">
+                <Path Classes="glyph" Data="{StaticResource IconSidebar}" Width="18" Height="16" />
+            </Button>
+        </Grid>
+
+        <!-- ================= IMMERSIVE REMOTE DESKTOP SESSION ================= -->
+        <Grid IsVisible="{Binding IsInSessionView}" Background="#141414">
+            <controls:VoxlSurfaceControl x:Name="RemoteSurface"
+                                         Session="{Binding Session}"
+                                         AutoResize="{Binding ActiveAutoResize}" />
+
+            <!-- Connecting Overlay -->
+            <Border IsVisible="{Binding !IsConnected}" Background="#AA141414" IsHitTestVisible="False">
+                <Border Background="#2A2A2C" BorderBrush="#48484A" BorderThickness="1" CornerRadius="10" Padding="22,16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding ActiveSessionName}" FontSize="15" FontWeight="SemiBold" Foreground="#F2F2F7" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding Status}" FontSize="12" Foreground="#AEAEB2" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Border>
+
+            <!-- Top-edge hover sensor strip: reveals hidden HUD after brief dwell -->
+            <Border x:Name="HudRevealSensor"
+                    Height="10"
+                    VerticalAlignment="Top"
+                    HorizontalAlignment="Stretch"
+                    Background="Transparent"
+                    PointerEntered="OnHudSensorPointerEntered"
+                    PointerExited="OnHudSensorPointerExited" />
+
+            <!-- Neutral macOS Floating Glass Top HUD Pill (auto-slides up/down) -->
+            <Border x:Name="SessionHudPill"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Margin="0,10,0,0"
+                    Background="#E62A2A2C"
+                    BorderBrush="#48484A"
+                    BorderThickness="1"
+                    CornerRadius="9"
+                    Padding="8,4"
+                    PointerEntered="OnSessionHudPointerEntered"
+                    PointerExited="OnSessionHudPointerExited"
+                    chrome:WindowDecorationProperties.ElementRole="User">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.35" Easing="CubicEaseInOut" />
+                    </Transitions>
+                </Border.Transitions>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <!-- Pin / Auto-hide Toggle Button -->
+                    <Button Classes="HudBtn"
+                            Classes.Pinned="{Binding IsHudPinned}"
+                            Command="{Binding ToggleHudPinCommand}"
+                            ToolTip.Tip="{Binding HudPinTooltip}"
+                            Padding="6,4">
+                        <Path Classes="hudGlyph" Data="{StaticResource IconPin}" />
+                    </Button>
+
+                    <Button Classes="HudBtn" Command="{Binding BackToDevicesCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconBack}" Width="11" Height="11" />
+                            <TextBlock Text="{DynamicResource Str_Devices}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Border Width="1" Height="14" Background="#48484A" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="#30D158" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="#FF9F0A" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ActiveSessionName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding TelemetryText}" FontSize="11" Foreground="#AEAEB2" VerticalAlignment="Center" Margin="4,0" />
+
+                    <ComboBox ItemsSource="{Binding Displays}"
+                              SelectedItem="{Binding SelectedDisplay}"
+                              IsVisible="{Binding HasMultipleDisplays}"
+                              MinWidth="105"
+                              FontSize="11">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button Classes="HudBtn" Command="{Binding RequestKeyframeCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_RefreshKeyframeTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconRefresh}" />
+                            <TextBlock Text="{DynamicResource Str_Keyframe}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="HudBtn" Command="{Binding PushClipboardCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_PushClipboardTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconCopy}" />
+                            <TextBlock Text="{DynamicResource Str_Clipboard}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="HudBtn" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="{DynamicResource Str_FullscreenTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconFullscreen}" />
+                            <TextBlock Text="{DynamicResource Str_Fullscreen}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Content="{DynamicResource Str_Disconnect}"
+                            Command="{Binding DisconnectCommand}"
+                            Background="#4A2A2A"
+                            Foreground="#FF6961"
+                            BorderBrush="#66FF453A"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Padding="10,3"
+                            FontSize="11"
+                            FontWeight="Medium" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================= macOS ADD / EDIT DEVICE SHEET (animated pop-in / fade-out) ================= -->
+        <Border x:Name="DeviceDialogBackdrop"
+                IsVisible="False"
+                Opacity="0"
+                Background="#99000000">
+            <Border x:Name="DeviceDialogCard"
+                    Width="480"
+                    Background="#282828"
+                    BorderBrush="#454545"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    RenderTransformOrigin="50%,50%"
+                    Padding="22,18">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="{Binding DeviceDialogTitle}" FontSize="14" FontWeight="Bold" Foreground="#EBEBEB" />
+
+                    <!-- Top Primary Fields (Formal labels & placeholders) -->
+                    <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_HostAddress}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="0" Grid.Column="1"
+                                 Text="{Binding EditAddress}"
+                                 PlaceholderText="{DynamicResource Str_HostAddressPlaceholder}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Str_Password}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1"
+                                 Text="{Binding EditPassword}"
+                                 PasswordChar="●"
+                                 PlaceholderText="{DynamicResource Str_Optional}" />
+                    </Grid>
+
+                    <!-- Segmented Tabs overlapping Bordered Group Box -->
+                    <Grid Margin="0,4,0,0">
+                        <Border Background="#2C2C2C"
+                                BorderBrush="#3F3F3F"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Margin="0,13,0,0"
+                                Padding="18,26,18,18"
+                                MinHeight="224">
+                            <Grid>
+                                <!-- Tab 0: General -->
+                                <StackPanel IsVisible="{Binding IsGeneralTab}" Spacing="12">
+                                    <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_FriendlyName}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="0" Grid.Column="1"
+                                                 Text="{Binding EditName}"
+                                                 PlaceholderText="{DynamicResource Str_Optional}" />
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Str_Username}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="1" Grid.Column="1"
+                                                 Text="{Binding EditUsername}"
+                                                 PlaceholderText="{DynamicResource Str_Optional}" />
+                                    </Grid>
+
+                                    <Border Height="1" Background="#3D3D3F" Margin="0,4" />
+
+                                    <StackPanel Margin="98,0,0,0" Spacing="8">
+                                        <CheckBox Content="{DynamicResource Str_AutoReconnect}" IsChecked="{Binding EditAutoReconnect}" />
+                                        <CheckBox Content="{DynamicResource Str_AllowSelfSigned}" IsChecked="{Binding EditIgnoreTlsErrors}" />
+                                        <CheckBox Content="{DynamicResource Str_AddToFavorites}" IsChecked="{Binding EditIsFavorite}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Tab 1: Display -->
+                                <StackPanel IsVisible="{Binding IsDisplayTab}" Spacing="12" Margin="12,8">
+                                    <CheckBox Content="{DynamicResource Str_AutoResize}" IsChecked="{Binding EditAutoResize}" />
+                                    <TextBlock Text="{DynamicResource Str_DisplayTip}"
+                                               FontSize="12" Foreground="#98989D" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+
+                                <!-- Tab 2: Connection -->
+                                <StackPanel IsVisible="{Binding IsConnectionTab}" Spacing="10" Margin="12,8">
+                                    <TextBlock Text="{DynamicResource Str_ProtocolAutoDetect}" FontSize="13" FontWeight="SemiBold" Foreground="#E5E5E7" />
+                                    <TextBlock Text="{DynamicResource Str_ProtocolAutoDetectDesc}"
+                                               FontSize="12" Foreground="#98989D" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding DecoderBackendLine}" FontSize="12" Foreground="#32ADE6" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Centered Segmented Control Pill -->
+                        <Border Background="#38383A"
+                                BorderBrush="#4A4A4C"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Top">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button Classes="MacSeg" Classes.Active="{Binding IsGeneralTab}" Content="{DynamicResource Str_TabGeneral}" Command="{Binding SelectDialogTabCommand}" CommandParameter="0" />
+                                <Button Classes="MacSeg" Classes.Active="{Binding IsDisplayTab}" Content="{DynamicResource Str_TabDisplay}" Command="{Binding SelectDialogTabCommand}" CommandParameter="1" />
+                                <Button Classes="MacSeg" Classes.Active="{Binding IsConnectionTab}" Content="{DynamicResource Str_TabConnection}" Command="{Binding SelectDialogTabCommand}" CommandParameter="2" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="{Binding DialogError}"
+                               IsVisible="{Binding DialogError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Foreground="#FF6961"
+                               FontSize="12" />
+
+                    <!-- Right-aligned macOS Dialog Buttons -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+                        <Button Classes="MacCancel" Content="{DynamicResource Str_Cancel}" Command="{Binding CloseDeviceDialogCommand}" />
+                        <Button Classes="MacPrimary" Content="{Binding DeviceDialogConfirmLabel}" Command="{Binding SaveDeviceCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>
