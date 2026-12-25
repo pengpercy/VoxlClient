@@ -4,12 +4,12 @@
 
 ### 中文
 - 远程会话使用独立窗口，支持同时连接多个设备；关闭远程窗口或点击工具栏的「设备」可返回主窗口。
-- 主窗口侧边栏的空白区域支持拖动窗口，垂直分割线可调整侧边栏宽度，收起后再次展开时恢复原宽度。
+- 主窗口侧边栏的空白区域支持拖动窗口，1 像素垂直分割线可调整侧边栏宽度，收起后再次展开时恢复原宽度。
 - 修复 Linux DEB/RPM 安装方式下的更新失败问题，提供打开版本下载页面的入口；AppImage 仍支持应用内自动更新。
 
 ### English
 - Remote sessions open in independent windows, allowing multiple devices to stay connected. Closing a session or choosing Devices in the toolbar brings back the main window.
-- Drag empty sidebar space to move the main window and resize the sidebar using its vertical divider. Collapsing and reopening the sidebar restores its width.
+- Drag empty sidebar space to move the main window and resize the sidebar using its thin vertical divider. Collapsing and reopening the sidebar restores its width.
 - Fixed the update flow for Linux DEB/RPM installations by opening the release download page. AppImage installations retain in-app updates.
 
 ## 0.1.2 - 2026-12-26

@@ -494,7 +494,6 @@
         <Grid x:Name="DashboardGrid" Background="#222222">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="212" MinWidth="160" MaxWidth="400" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -554,13 +553,8 @@
                 </Grid>
             </Border>
 
-            <GridSplitter x:Name="SidebarSplitter" Grid.Column="1"
-                          Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                          Background="#1A1A1A" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                          chrome:WindowDecorationProperties.ElementRole="User" />
-
             <!-- Right Main Area (#222222) -->
-            <Grid Grid.Column="2" RowDefinitions="48,*">
+            <Grid Grid.Column="1" RowDefinitions="48,*">
                 <!-- Unified Neutral macOS Toolbar (#262626, draggable TitleBar) -->
                 <Border Grid.Row="0"
                         Background="#262626"
@@ -765,10 +759,22 @@
                 </Grid>
             </Grid>
 
+            <!-- The sidebar border is the visible divider. A transparent overlay provides a wider drag target. -->
+            <GridSplitter x:Name="SidebarSplitter" Grid.Column="0" ZIndex="5"
+                          Width="7" Margin="0,0,-3,0" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                          Background="Transparent" ResizeDirection="Columns" ResizeBehavior="CurrentAndNext"
+                          chrome:WindowDecorationProperties.ElementRole="User">
+                <GridSplitter.Template>
+                    <ControlTemplate>
+                        <Border Background="Transparent" />
+                    </ControlTemplate>
+                </GridSplitter.Template>
+            </GridSplitter>
+
             <!-- Single Stationary Sidebar Toggle Button (stays rock-solid while sidebar slides underneath) -->
             <Button x:Name="StationarySidebarToggle"
                     Grid.Column="0"
-                    Grid.ColumnSpan="3"
+                    Grid.ColumnSpan="2"
                     ZIndex="10"
                     Classes="MacTool"
                     Command="{Binding ToggleSidebarCommand}"
