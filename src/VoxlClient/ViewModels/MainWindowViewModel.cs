@@ -155,6 +155,7 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
     public event Action<bool>? ViewModeChanged;
     public event Action<bool>? DeviceDialogVisibilityChanged;
     public event Func<string, bool>? CaptureThumbnailRequested;
+    public event Action? CheckForUpdatesRequested;
 
     public MainWindowViewModel(UiLocalization? localization = null)
     {
@@ -570,6 +571,9 @@ public partial class MainWindowViewModel : ViewModelBase, IAsyncDisposable
 
     [RelayCommand]
     private void ToggleFullscreen() => FullscreenToggleRequested?.Invoke();
+
+    [RelayCommand]
+    private void CheckForUpdates() => CheckForUpdatesRequested?.Invoke();
 
     public async ValueTask DisposeAsync()
     {

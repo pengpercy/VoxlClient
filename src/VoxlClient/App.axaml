@@ -7,7 +7,7 @@
              RequestedThemeVariant="Dark">
     <NativeMenu.Menu>
         <NativeMenu>
-            <NativeMenuItem Header="{DynamicResource Str_SwitchLanguage}" Command="{Binding ToggleLanguageCommand}" />
+            <NativeMenuItem Header="{DynamicResource Str_CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}" />
         </NativeMenu>
     </NativeMenu.Menu>
     <Application.Resources>

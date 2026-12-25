@@ -51,4 +51,26 @@
     <x:String x:Key="Str_FullscreenTip">切换全屏 (F11)</x:String>
     <x:String x:Key="Str_SwitchLanguage">切换为 English</x:String>
     <x:String x:Key="Str_LanguageBadge">中文 / EN</x:String>
+    <x:String x:Key="Str_CheckForUpdates">检查更新...</x:String>
+    <x:String x:Key="Str_UpdateWindowTitlePrompt">软件更新</x:String>
+    <x:String x:Key="Str_UpdateWindowTitleProgress">正在更新 {0}</x:String>
+    <x:String x:Key="Str_UpdateTitleAvailable">发现 {0} 新版本！</x:String>
+    <x:String x:Key="Str_UpdateDescription">{0} {1} 现已发布（当前版本为 {2}）。是否立即下载更新？</x:String>
+    <x:String x:Key="Str_UpdateReleaseNotes">更新说明</x:String>
+    <x:String x:Key="Str_UpdateNoNotes">暂无更新说明。</x:String>
+    <x:String x:Key="Str_UpdateAutoInstall">自动下载并安装更新</x:String>
+    <x:String x:Key="Str_UpdateSkipVersion">跳过此版本</x:String>
+    <x:String x:Key="Str_UpdateRemindLater">稍后提醒</x:String>
+    <x:String x:Key="Str_UpdateInstall">立即更新</x:String>
+    <x:String x:Key="Str_UpdateInstallAndRelaunch">安装并重启</x:String>
+    <x:String x:Key="Str_UpdateOk">好</x:String>
+    <x:String x:Key="Str_UpdateStageChecking">正在检查更新…</x:String>
+    <x:String x:Key="Str_UpdateStageDownloading">正在下载更新…</x:String>
+    <x:String x:Key="Str_UpdateStageExtracting">正在解压更新…</x:String>
+    <x:String x:Key="Str_UpdateStageReady">已就绪，可以安装</x:String>
+    <x:String x:Key="Str_UpdateStageUpToDate">已是最新版本！</x:String>
+    <x:String x:Key="Str_UpdateStageFailed">更新失败</x:String>
+    <x:String x:Key="Str_UpdateUpToDateDetail">{0} {1} 已是当前可用的最新版本。</x:String>
+    <x:String x:Key="Str_UpdateStatusNoPackage">未找到适用于当前系统的安装包。</x:String>
+    <x:String x:Key="Str_UpdateStatusFailed">更新失败。</x:String>
 </ResourceDictionary>

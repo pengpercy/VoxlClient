@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 - 2026-12-26
+
+### 中文
+- 新增自动更新功能（参照 Downio）：支持 GitHub Releases 自动检查、更新说明展示、SHA-256 校验、下载进度与跨平台自动替换重启。
+- macOS 原生应用菜单及帮助菜单新增「检查更新...」入口，启动后静默检查新版本。
+- 移除窗口顶栏的语言切换按钮，默认语言严格跟随系统（中文系统显示中文，其余显示英文）。
+
+### English
+- Added automatic update support (inspired by Downio): GitHub Releases checks, release notes dialog, SHA-256 verification, streaming download progress, and cross-platform in-place swap and relaunch.
+- Added "Check for Updates..." to the macOS native application menu and Help menu, with silent background checks on startup.
+- Removed the toolbar language toggle button; UI language now strictly follows the system locale (Chinese for `zh*` locales, English otherwise).
+
 ## 0.1.0 - 2026-12-26
 
 ### 中文

@@ -61,6 +61,7 @@ internal static class MacMenuLocalization
             "Hide Others" or "隐藏其他" => isZh ? "隐藏其他" : "Hide Others",
             "Show All" or "全部显示" => isZh ? "全部显示" : "Show All",
             "Quit" or "Quit VoxlClient" or "退出 VoxlClient" => isZh ? "退出 VoxlClient" : "Quit VoxlClient",
+            "Check for Updates..." or "检查更新..." => isZh ? "检查更新..." : "Check for Updates...",
             _ => null
         };
 

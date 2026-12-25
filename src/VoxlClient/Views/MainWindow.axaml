@@ -588,9 +588,6 @@
                             <Button Classes="MacTool" Command="{Binding RefreshDevicesCommand}" ToolTip.Tip="{DynamicResource Str_Refresh}">
                                 <Path Classes="glyph" Data="{StaticResource IconRefresh}" />
                             </Button>
-                            <Button Classes="MacTool" Command="{Binding ToggleLanguageCommand}" ToolTip.Tip="{DynamicResource Str_SwitchLanguage}">
-                                <Path Classes="glyph" Data="{StaticResource IconGlobe}" />
-                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>

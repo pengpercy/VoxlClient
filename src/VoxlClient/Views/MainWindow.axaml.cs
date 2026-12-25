@@ -30,7 +30,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _hudHideTimer;
     private readonly DispatcherTimer _hudRevealTimer;
     private readonly List<(NativeMenuItem Item, string Zh, string En)> _localizedMenuItems = [];
+    private readonly Services.UpdateSettingsService _updateSettings = new();
     private bool _nativeMenuAttached;
+    private bool _autoUpdateCheckScheduled;
     private WindowState _preSessionWindowState = WindowState.Normal;
     private bool _isHudVisible = true;
     private bool _isPointerOverHud;
@@ -172,6 +174,19 @@ public partial class MainWindow : Window
         vm.ViewModeChanged += AnimateViewModeSwitch;
         vm.DeviceDialogVisibilityChanged += AnimateDeviceDialog;
         vm.CaptureThumbnailRequested += path => RemoteSurface.TrySaveThumbnail(path);
+        vm.CheckForUpdatesRequested += () => Services.UpdateWindowService.CheckInteractively(_updateSettings, vm.Localization, this);
+
+        Opened += (_, _) =>
+        {
+            if (_autoUpdateCheckScheduled) return;
+            _autoUpdateCheckScheduled = true;
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(2500);
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                    Services.UpdateWindowService.CheckAutomaticallyAsync(_updateSettings, vm.Localization, this));
+            });
+        };
 
         AttachMacNativeMenu(vm);
 
@@ -516,6 +531,8 @@ public partial class MainWindow : Window
 
         // Help menu
         rootMenu.Items.Add(MakeGroup("帮助", "Help",
+            MakeItem("检查更新...", "Check for Updates...", vm.CheckForUpdatesCommand),
+            new NativeMenuItemSeparator(),
             MakeItem("VoxlClient GitHub 主页", "VoxlClient on GitHub", onClick: (_, _) =>
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/pengpercy/VoxlClient") { UseShellExecute = true }); }

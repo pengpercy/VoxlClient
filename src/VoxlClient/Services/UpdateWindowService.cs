@@ -1,0 +1,96 @@
+using Avalonia.Controls;
+using VoxlClient.Helpers;
+using VoxlClient.Views;
+
+namespace VoxlClient.Services;
+
+/// <summary>
+/// Single-window coordinator for the Sparkle-style update flow (mirrors Downio UpdateWindowService).
+/// </summary>
+public static class UpdateWindowService
+{
+    private static UpdateWindow? _currentWindow;
+    private static bool _isPreparingInBackground;
+
+    public static bool ActivateExisting()
+    {
+        if (_currentWindow is not { } existing)
+            return false;
+
+        if (existing.WindowState == WindowState.Minimized)
+            existing.WindowState = WindowState.Normal;
+
+        existing.Activate();
+        return true;
+    }
+
+    public static void CheckInteractively(UpdateSettingsService settingsService, UiLocalization loc, Window owner)
+    {
+        if (ActivateExisting()) return;
+
+        var viewModel = new UpdateViewModel(settingsService, loc);
+        Show(viewModel, owner);
+        _ = viewModel.CheckAsync();
+    }
+
+    public static async Task CheckAutomaticallyAsync(UpdateSettingsService settingsService, UiLocalization loc, Window owner)
+    {
+        if (_currentWindow is not null || _isPreparingInBackground) return;
+
+        ReleaseInfo? release;
+        try
+        {
+            release = await new UpdateService().CheckForUpdatesAsync(AppVersionProvider.GetCurrentVersion());
+        }
+        catch
+        {
+            return;
+        }
+
+        if (release is null || string.Equals(release.TagName, settingsService.Settings.SkipVersion, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var viewModel = new UpdateViewModel(settingsService, loc);
+        if (!settingsService.Settings.AutoInstallUpdates)
+        {
+            if (_currentWindow is not null) return;
+            viewModel.ShowAvailable(release);
+            Show(viewModel, owner);
+            return;
+        }
+
+        _isPreparingInBackground = true;
+        try
+        {
+            if (!await viewModel.DownloadAndPrepareAsync(release)) return;
+        }
+        finally
+        {
+            _isPreparingInBackground = false;
+        }
+
+        if (_currentWindow is not null) return;
+        Show(viewModel, owner);
+    }
+
+    private static void Show(UpdateViewModel viewModel, Window owner)
+    {
+        var window = new UpdateWindow(viewModel);
+        _currentWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_currentWindow, window))
+                _currentWindow = null;
+        };
+
+        if (owner.IsVisible)
+        {
+            window.Show(owner);
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            window.Show();
+        }
+    }
+}
