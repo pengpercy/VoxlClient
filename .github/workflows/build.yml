@@ -17,10 +17,15 @@ env:
 jobs:
   windows:
     name: Windows (${{ matrix.runtime }})
-    runs-on: windows-2022
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        runtime: [win-x64, win-arm64]
+        include:
+          - runtime: win-x64
+            os: windows-2022
+          - runtime: win-arm64
+            os: windows-latest
     steps:
       - name: Checkout sources
         uses: actions/checkout@v7
@@ -119,6 +124,7 @@ jobs:
     # Keep the glibc 2.31 build baseline on both native architectures.
     container: ubuntu:20.04
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runtime: linux-x64
