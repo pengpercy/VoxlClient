@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.12 - 2026-12-26
+
+### 中文
+- macOS 禁用 `System.Net.Security.UseNetworkFramework`，回退至稳定的 `SecureTransport`（TLS 1.2），彻底规避 .NET 11.0 `SafeDeleteNwContext` 原生崩溃（`dotnet/runtime#136439` / `#139655`，修复排期 .NET 12.0）。
+
+### English
+- Disabled `System.Net.Security.UseNetworkFramework` on macOS to use stable `SecureTransport` (TLS 1.2), avoiding the .NET 11.0 `SafeDeleteNwContext` native `SIGABRT` (`dotnet/runtime#136439` / `#139655`, fixed in .NET 12.0).
+
 ## 0.1.11 - 2026-12-26
 
 ### 中文

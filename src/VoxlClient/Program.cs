@@ -14,7 +14,8 @@ sealed class Program
     {
         if (OperatingSystem.IsMacOS())
         {
-            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", true);
+            // Avoid .NET 11.0 Network.framework SafeDeleteNwContext SIGABRT (dotnet/runtime#136439, #139655; fixed in .NET 12.0).
+            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", false);
         }
 
         // Single-instance check before BuildAvaloniaApp() (follows avalonia-12-desktop-chrome skill)

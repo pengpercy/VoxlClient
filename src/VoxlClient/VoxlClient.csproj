@@ -15,7 +15,7 @@
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <ApplicationIcon Condition="Exists('Assets/app_ico.ico')">Assets/app_ico.ico</ApplicationIcon>
-        <Version>0.1.11</Version>
+        <Version>0.1.12</Version>
         <InformationalVersion>$(Version)</InformationalVersion>
         <EffectiveRuntimeIdentifier Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</EffectiveRuntimeIdentifier>
         <EffectiveRuntimeIdentifier Condition="'$(EffectiveRuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</EffectiveRuntimeIdentifier>
@@ -79,8 +79,8 @@
 
     <ItemGroup>
         <TrimmerRootDescriptor Include="Roots.xml" />
-        <!-- macOS 上启用 Network.framework 以支持 TLS 1.3（默认 SecureTransport 仅支持到 TLS 1.2） -->
-        <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="true" />
+        <!-- macOS 禁用 Network.framework（.NET 11.0 存在 SafeDeleteNwContext 空指针 SIGABRT，见 dotnet/runtime#136439、#139655，修复排期 .NET 12.0），回退至稳定的 SecureTransport（TLS 1.2） -->
+        <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="false" />
     </ItemGroup>
 
     <ItemGroup>
