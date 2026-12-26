@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.8 - 2026-12-26
+
+### 中文
+- 修复 macOS 休眠唤醒或网络断开时因 .NET 11 `UseNetworkFramework` 回调竞态导致的闪退（`com.dotnet.networkframework.session` 空指针 `SIGABRT`），暂时回退至稳定的 `SecureTransport`。
+
+### English
+- Fixed a macOS crash on sleep wake or disconnect caused by a .NET 11 `UseNetworkFramework` native callback race (`SIGABRT` in `com.dotnet.networkframework.session`) by reverting to `SecureTransport`.
+
 ## 0.1.7 - 2026-12-26
 
 ### 中文

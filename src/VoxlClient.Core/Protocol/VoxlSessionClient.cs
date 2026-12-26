@@ -55,7 +55,8 @@ public sealed class VoxlSessionClient : IAsyncDisposable
     {
         if (OperatingSystem.IsMacOS())
         {
-            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", true);
+            // Avoid .NET 11 Network.framework SafeDeleteNwContext SIGABRT on wake/disconnect (dotnet/runtime#139655, #136439).
+            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", false);
         }
     }
 
