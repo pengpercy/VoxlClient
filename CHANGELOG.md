@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.10 - 2026-12-26
+
+### 中文
+- 主题色统一调整为 `#508252`（配套调整深浅主题选中底色，主按钮文字与复选框对号固定白色保证对比度）。
+- 修复设置窗口下拉框（`ComboBox`）在鼠标移入移出时闪烁的问题，改用极简自定义 `SettingCombo` 模板。
+- 修复远程桌面顶部工具栏固定图钉图标偏左的问题，改用独立 `24 × 24` 模板与 `Canvas` + `Stretch="None"` 实现精确居中。
+- 远程桌面工具栏拖拽把手悬停光标改为抓取手势（`DragMove`），并在 macOS 按下拖拽时切换为原生握紧拳头光标（`closedHandCursor`）。
+
+### English
+- Updated the accent theme color to `#508252` with matching light/dark selection tints and white foregrounds for primary buttons and checkmarks.
+- Fixed Settings window `ComboBox` flicker on pointer enter/leave with a minimal custom `SettingCombo` control theme.
+- Fixed horizontal centering of the remote desktop toolbar pin icon using a dedicated `24 × 24` template with `Canvas` and `Stretch="None"`.
+- Changed the toolbar drag grip hover cursor to `DragMove` (open hand) and added native macOS `closedHandCursor` feedback while dragging.
+
 ## 0.1.9 - 2026-12-26
 
 ### 中文

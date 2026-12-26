@@ -25,8 +25,8 @@
                     <SolidColorBrush x:Key="SecondaryBrush">#D1D1D6</SolidColorBrush>
                     <SolidColorBrush x:Key="MutedBrush">#A1A1A6</SolidColorBrush>
                     <SolidColorBrush x:Key="HoverBrush">#48484A</SolidColorBrush>
-                    <SolidColorBrush x:Key="SelectedBrush">#365061</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentBrush">#65D1C6</SolidColorBrush>
+                    <SolidColorBrush x:Key="SelectedBrush">#324A34</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentBrush">#508252</SolidColorBrush>
                     <SolidColorBrush x:Key="InputBrush">#3D3D3F</SolidColorBrush>
                     <SolidColorBrush x:Key="OutlineBrush">#525254</SolidColorBrush>
                     <SolidColorBrush x:Key="SearchBrush">#40FFFFFF</SolidColorBrush>
@@ -49,8 +49,8 @@
                     <SolidColorBrush x:Key="SecondaryBrush">#384D59</SolidColorBrush>
                     <SolidColorBrush x:Key="MutedBrush">#596D78</SolidColorBrush>
                     <SolidColorBrush x:Key="HoverBrush">#DBE7EB</SolidColorBrush>
-                    <SolidColorBrush x:Key="SelectedBrush">#CDE6E8</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentBrush">#096B77</SolidColorBrush>
+                    <SolidColorBrush x:Key="SelectedBrush">#D5E5D6</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentBrush">#508252</SolidColorBrush>
                     <SolidColorBrush x:Key="InputBrush">#F3F6F8</SolidColorBrush>
                     <SolidColorBrush x:Key="OutlineBrush">#CCD7DE</SolidColorBrush>
                     <SolidColorBrush x:Key="SearchBrush">#BFFFFFFF</SolidColorBrush>
@@ -81,13 +81,13 @@
     <Application.Styles>
         <Fluent2Theme>
             <Fluent2Theme.Palettes>
-                <ColorPaletteResources x:Key="Light" Accent="#096B77" />
-                <ColorPaletteResources x:Key="Dark" Accent="#65D1C6" />
+                <ColorPaletteResources x:Key="Light" Accent="#508252" />
+                <ColorPaletteResources x:Key="Dark" Accent="#508252" />
             </Fluent2Theme.Palettes>
         </Fluent2Theme>
         <Style Selector="Button.primary">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource CardBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Padding" Value="16,5" />
             <Setter Property="BorderThickness" Value="0" />

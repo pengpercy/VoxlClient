@@ -128,6 +128,7 @@ public partial class SessionWindow : Window
         Closing += (_, _) => viewModel.SaveThumbnail();
         Closed += async (_, _) =>
         {
+            MacCursor.Pop();
             _hudHideTimer.Stop();
             _hudRevealTimer.Stop();
             ResetFilesPanel();
@@ -332,6 +333,7 @@ public partial class SessionWindow : Window
         _hudRevealTimer.Stop();
         SetHudVisible(true);
         e.Pointer.Capture(SessionHudPill);
+        MacCursor.PushClosedHand();
         e.Handled = true;
     }
 
@@ -353,6 +355,7 @@ public partial class SessionWindow : Window
             return;
 
         _isDraggingHud = false;
+        MacCursor.Pop();
         e.Pointer.Capture(null);
         e.Handled = true;
 
@@ -369,6 +372,7 @@ public partial class SessionWindow : Window
             return;
 
         _isDraggingHud = false;
+        MacCursor.Pop();
         if (!ViewModel.IsHudPinned && IsHudDockedTop && !_isPointerOverHud)
         {
             _hudHideTimer.Interval = TimeSpan.FromSeconds(2.5);
