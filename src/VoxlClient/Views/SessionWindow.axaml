@@ -144,7 +144,7 @@
                 </Border.Transitions>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <!-- Subtle Drag Grip -->
-                    <Border Background="Transparent" Padding="2,4" VerticalAlignment="Center" Cursor="SizeAll">
+                    <Border Background="Transparent" Padding="2,4" VerticalAlignment="Center" Cursor="Hand">
                         <Path Data="M1,1.5 A0.8,0.8 0 1 1 1,1.51 M5,1.5 A0.8,0.8 0 1 1 5,1.51 M1,5.5 A0.8,0.8 0 1 1 1,5.51 M5,5.5 A0.8,0.8 0 1 1 5,5.51 M1,9.5 A0.8,0.8 0 1 1 1,9.51 M5,9.5 A0.8,0.8 0 1 1 5,9.51"
                               Stroke="#80FFFFFF"
                               StrokeThickness="1.6"

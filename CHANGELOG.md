@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6 - 2026-12-26
+
+### 中文
+- 将远程桌面顶部工具栏拖拽把手的悬停光标从十字箭头改为手型光标。
+
+### English
+- Changed the hover cursor on the remote desktop top toolbar drag grip from the four-way move arrow to a hand cursor.
+
 ## 0.1.5 - 2026-12-26
 
 ### 中文
