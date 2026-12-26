@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.5 - 2026-12-26
+
+### 中文
+- 远程桌面窗口顶部工具栏默认紧贴窗口上方边框，贴顶时采用下圆角样式。
+- 工具栏支持拖拽移动与顶部自动吸附：左侧新增拖拽把手，拖离顶部时切换为四周圆角并保持显示，拖回顶部附近自动吸附并恢复自动隐藏。
+- 工具栏改用固定深色半透明玻璃背景与高光描边，不再随浅色或深色主题变化，同时保持文件抽屉面板跟随系统主题。
+
+### English
+- Docked the remote desktop top toolbar flush against the top edge by default with bottom-rounded corners.
+- Added dragging and top-edge snapping with a subtle drag grip handle: dragging away switches to floating rounded corners and keeps the toolbar visible, while dragging back near the top snaps and re-enables auto-hide.
+- Updated the toolbar to a fixed dark frosted glass appearance independent of light or dark themes, keeping the files drawer theme-aware.
+
 ## 0.1.4 - 2026-12-26
 
 ### 中文

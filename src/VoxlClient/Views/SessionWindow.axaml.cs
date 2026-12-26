@@ -1,9 +1,11 @@
+using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using VoxlClient.Helpers;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -13,13 +15,23 @@ namespace VoxlClient.Views;
 
 public partial class SessionWindow : Window
 {
-    private const double HudHiddenOffsetY = -58;
-    private readonly TranslateTransform _sessionHudTransform = new();
+    private const double HudTopSnapThreshold = 12;
+    private readonly TranslateTransform _sessionHudDragTransform = new();
+    private readonly TranslateTransform _sessionHudHideTransform = new();
     private readonly DispatcherTimer _hudHideTimer;
     private readonly DispatcherTimer _hudRevealTimer;
     private bool _isHudVisible = true;
     private bool _isPointerOverHud;
+    private bool _isDraggingHud;
+    private Point _hudDragStartPointer;
+    private double _hudDragStartX;
+    private double _hudDragStartY;
+    private double _hudOffsetX;
+    private double _hudOffsetY;
     private bool _disposed;
+
+    private bool IsHudDockedTop => Math.Abs(_hudOffsetY) < 0.5;
+    private double HudHiddenOffsetY => -(Math.Max(SessionHudPill.Bounds.Height, 36) + 12);
 
     public SessionWindowViewModel ViewModel { get; }
 
@@ -37,7 +49,7 @@ public partial class SessionWindow : Window
         ViewModel = viewModel;
         DataContext = viewModel;
 
-        _sessionHudTransform.Transitions =
+        _sessionHudHideTransform.Transitions =
         [
             new DoubleTransition
             {
@@ -46,13 +58,17 @@ public partial class SessionWindow : Window
                 Easing = new CubicEaseInOut()
             }
         ];
-        SessionHudPill.RenderTransform = _sessionHudTransform;
+        SessionHudPill.RenderTransform = new TransformGroup
+        {
+            Children = [_sessionHudDragTransform, _sessionHudHideTransform]
+        };
+        SessionHudPill.SizeChanged += (_, _) => ApplyHudPosition(_hudOffsetX, _hudOffsetY);
 
         _hudHideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.0) };
         _hudHideTimer.Tick += (_, _) =>
         {
             _hudHideTimer.Stop();
-            if (!ViewModel.IsHudPinned && !_isPointerOverHud)
+            if (!ViewModel.IsHudPinned && IsHudDockedTop && !_isPointerOverHud && !_isDraggingHud)
                 SetHudVisible(false);
         };
 
@@ -88,7 +104,11 @@ public partial class SessionWindow : Window
             if (prev == WindowState.FullScreen || lastState == WindowState.FullScreen)
                 ScheduleResizeAfterTransition();
         };
-        Resized += (_, _) => RemoteSurface.RequestDynamicResize();
+        Resized += (_, _) =>
+        {
+            ApplyHudPosition(_hudOffsetX, _hudOffsetY);
+            RemoteSurface.RequestDynamicResize();
+        };
         ScalingChanged += (_, _) => RemoteSurface.RequestDynamicResize(immediate: true);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => viewModel.Session.SendReleaseAll();
@@ -204,7 +224,7 @@ public partial class SessionWindow : Window
             _hudRevealTimer.Stop();
             SetHudVisible(true);
         }
-        else if (!_isPointerOverHud)
+        else if (IsHudDockedTop && !_isPointerOverHud && !_isDraggingHud)
         {
             _hudHideTimer.Interval = TimeSpan.FromSeconds(2.0);
             _hudHideTimer.Start();
@@ -214,9 +234,59 @@ public partial class SessionWindow : Window
     private void SetHudVisible(bool visible)
     {
         _isHudVisible = visible;
-        _sessionHudTransform.Y = visible ? 0 : HudHiddenOffsetY;
+        _sessionHudHideTransform.Y = visible ? 0 : HudHiddenOffsetY;
         SessionHudPill.Opacity = visible ? 1.0 : 0.0;
         SessionHudPill.IsHitTestVisible = visible;
+    }
+
+    private void ApplyHudPosition(double x, double y, bool snapToTop = false)
+    {
+        var rootW = SessionRoot.Bounds.Width;
+        var rootH = SessionRoot.Bounds.Height;
+        var pillW = SessionHudPill.Bounds.Width;
+        var pillH = SessionHudPill.Bounds.Height;
+
+        if (rootW > 0 && pillW > 0)
+        {
+            var maxOffsetX = Math.Max(0, (rootW - pillW) * 0.5);
+            x = Math.Clamp(x, -maxOffsetX, maxOffsetX);
+        }
+
+        if (rootH > 0 && pillH > 0)
+        {
+            var maxOffsetY = Math.Max(0, rootH - pillH);
+            y = Math.Clamp(y, 0, maxOffsetY);
+        }
+        else
+        {
+            y = Math.Max(0, y);
+        }
+
+        if (snapToTop && y <= HudTopSnapThreshold)
+            y = 0;
+
+        _hudOffsetX = x;
+        _hudOffsetY = y;
+        _sessionHudDragTransform.X = x;
+        _sessionHudDragTransform.Y = y;
+
+        var docked = IsHudDockedTop;
+        SessionHudPill.CornerRadius = docked ? new CornerRadius(0, 0, 10, 10) : new CornerRadius(10);
+        SessionHudPill.BorderThickness = docked ? new Thickness(1, 0, 1, 1) : new Thickness(1);
+    }
+
+    private static bool IsInteractiveHudSource(object? source)
+    {
+        if (source is not Visual visual)
+            return false;
+
+        foreach (var ancestor in visual.GetSelfAndVisualAncestors())
+        {
+            if (ancestor is Button or ComboBox or ComboBoxItem)
+                return true;
+        }
+
+        return false;
     }
 
     private void OnHudSensorPointerEntered(object? sender, PointerEventArgs e)
@@ -242,7 +312,64 @@ public partial class SessionWindow : Window
     private void OnSessionHudPointerExited(object? sender, PointerEventArgs e)
     {
         _isPointerOverHud = false;
-        if (!ViewModel.IsHudPinned)
+        if (!ViewModel.IsHudPinned && IsHudDockedTop && !_isDraggingHud)
+        {
+            _hudHideTimer.Interval = TimeSpan.FromSeconds(2.5);
+            _hudHideTimer.Start();
+        }
+    }
+
+    private void OnSessionHudPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(SessionRoot).Properties.IsLeftButtonPressed || IsInteractiveHudSource(e.Source))
+            return;
+
+        _isDraggingHud = true;
+        _hudDragStartPointer = e.GetPosition(SessionRoot);
+        _hudDragStartX = _hudOffsetX;
+        _hudDragStartY = _hudOffsetY;
+        _hudHideTimer.Stop();
+        _hudRevealTimer.Stop();
+        SetHudVisible(true);
+        e.Pointer.Capture(SessionHudPill);
+        e.Handled = true;
+    }
+
+    private void OnSessionHudPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_isDraggingHud)
+            return;
+
+        var current = e.GetPosition(SessionRoot);
+        var nextX = _hudDragStartX + (current.X - _hudDragStartPointer.X);
+        var nextY = _hudDragStartY + (current.Y - _hudDragStartPointer.Y);
+        ApplyHudPosition(nextX, nextY, snapToTop: true);
+        e.Handled = true;
+    }
+
+    private void OnSessionHudPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!_isDraggingHud)
+            return;
+
+        _isDraggingHud = false;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+
+        if (!ViewModel.IsHudPinned && IsHudDockedTop && !_isPointerOverHud)
+        {
+            _hudHideTimer.Interval = TimeSpan.FromSeconds(2.5);
+            _hudHideTimer.Start();
+        }
+    }
+
+    private void OnSessionHudPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (!_isDraggingHud)
+            return;
+
+        _isDraggingHud = false;
+        if (!ViewModel.IsHudPinned && IsHudDockedTop && !_isPointerOverHud)
         {
             _hudHideTimer.Interval = TimeSpan.FromSeconds(2.5);
             _hudHideTimer.Start();

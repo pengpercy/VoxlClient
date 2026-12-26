@@ -44,6 +44,42 @@
         <Style Selector="Button.HudBtn.Pinned Path.hudGlyph">
             <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
         </Style>
+
+        <!-- Theme-independent dark frosted glass styles scoped to the remote desktop top toolbar -->
+        <Style Selector="Border#SessionHudPill Path.hudGlyph">
+            <Setter Property="Stroke" Value="#F2F4F8" />
+        </Style>
+        <Style Selector="Border#SessionHudPill Button.HudBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#F2F4F8" />
+        </Style>
+        <Style Selector="Border#SessionHudPill Button.HudBtn:pointerover">
+            <Setter Property="Background" Value="#2EFFFFFF" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Border#SessionHudPill Button.HudBtn:pressed">
+            <Setter Property="Background" Value="#42FFFFFF" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Border#SessionHudPill Button.HudBtn:disabled">
+            <Setter Property="Foreground" Value="#F2F4F8" />
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Border#SessionHudPill Button.HudBtn.Pinned">
+            <Setter Property="Background" Value="#3365D1C6" />
+        </Style>
+        <Style Selector="Border#SessionHudPill Button.HudBtn.Pinned Path.hudGlyph">
+            <Setter Property="Stroke" Value="#65D1C6" />
+        </Style>
+        <Style Selector="Border#SessionHudPill ComboBox">
+            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="Foreground" Value="#F5F7FA" />
+            <Setter Property="BorderBrush" Value="#38FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="24" />
+        </Style>
     </Window.Styles>
 
     <Grid x:Name="SessionRoot" Background="#141414" DragDrop.AllowDrop="True">
@@ -70,100 +106,131 @@
                 PointerEntered="OnHudSensorPointerEntered"
                 PointerExited="OnHudSensorPointerExited" />
 
-        <!-- Neutral macOS Floating Glass Top HUD Pill (auto-slides up/down) -->
-        <Border x:Name="SessionHudPill"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Top"
-                Margin="0,10,0,0"
-                Background="{DynamicResource PanelBrush}"
-                BorderBrush="{DynamicResource LineBrush}"
-                BorderThickness="1"
-                CornerRadius="9"
-                Padding="8,4"
-                PointerEntered="OnSessionHudPointerEntered"
-                PointerExited="OnSessionHudPointerExited"
-                chrome:WindowDecorationProperties.ElementRole="User">
-            <Border.Transitions>
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.35" Easing="CubicEaseInOut" />
-                </Transitions>
-            </Border.Transitions>
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <!-- Pin / Auto-hide Toggle Button -->
-                <Button Classes="HudBtn"
-                        Classes.Pinned="{Binding IsHudPinned}"
-                        Command="{Binding ToggleHudPinCommand}"
-                        ToolTip.Tip="{Binding HudPinTooltip}"
-                        Padding="6,4">
-                    <Path Classes="hudGlyph" Data="{StaticResource IconPin}" />
-                </Button>
+        <!-- Theme-independent Glass Top HUD Toolbar (flush to top by default, draggable) -->
+        <ThemeVariantScope RequestedThemeVariant="Dark"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Top">
+            <Border x:Name="SessionHudPill"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Margin="0"
+                    BorderThickness="1,0,1,1"
+                    CornerRadius="0,0,10,10"
+                    Padding="8,4"
+                    BoxShadow="0 8 22 0 #66000000"
+                    PointerEntered="OnSessionHudPointerEntered"
+                    PointerExited="OnSessionHudPointerExited"
+                    PointerPressed="OnSessionHudPointerPressed"
+                    PointerMoved="OnSessionHudPointerMoved"
+                    PointerReleased="OnSessionHudPointerReleased"
+                    PointerCaptureLost="OnSessionHudPointerCaptureLost"
+                    chrome:WindowDecorationProperties.ElementRole="User">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Offset="0" Color="#C2262A33" />
+                        <GradientStop Offset="1" Color="#B015181F" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Offset="0" Color="#4DFFFFFF" />
+                        <GradientStop Offset="1" Color="#26FFFFFF" />
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.35" Easing="CubicEaseInOut" />
+                    </Transitions>
+                </Border.Transitions>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <!-- Subtle Drag Grip -->
+                    <Border Background="Transparent" Padding="2,4" VerticalAlignment="Center" Cursor="SizeAll">
+                        <Path Data="M1,1.5 A0.8,0.8 0 1 1 1,1.51 M5,1.5 A0.8,0.8 0 1 1 5,1.51 M1,5.5 A0.8,0.8 0 1 1 1,5.51 M5,5.5 A0.8,0.8 0 1 1 5,5.51 M1,9.5 A0.8,0.8 0 1 1 1,9.51 M5,9.5 A0.8,0.8 0 1 1 5,9.51"
+                              Stroke="#80FFFFFF"
+                              StrokeThickness="1.6"
+                              StrokeLineCap="Round"
+                              Width="6"
+                              Height="11"
+                              VerticalAlignment="Center"
+                              IsHitTestVisible="False" />
+                    </Border>
 
-                <!-- Bring back MainWindow without closing this remote session -->
-                <Button Classes="HudBtn" Command="{Binding ShowDevicesCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Classes="hudGlyph" Data="{StaticResource IconBack}" Width="11" Height="11" />
-                        <TextBlock Text="{DynamicResource Str_Devices}" VerticalAlignment="Center" />
+                    <!-- Pin / Auto-hide Toggle Button -->
+                    <Button Classes="HudBtn"
+                            Classes.Pinned="{Binding IsHudPinned}"
+                            Command="{Binding ToggleHudPinCommand}"
+                            ToolTip.Tip="{Binding HudPinTooltip}"
+                            Padding="6,4">
+                        <Path Classes="hudGlyph" Data="{StaticResource IconPin}" />
+                    </Button>
+
+                    <!-- Bring back MainWindow without closing this remote session -->
+                    <Button Classes="HudBtn" Command="{Binding ShowDevicesCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconBack}" Width="11" Height="11" />
+                            <TextBlock Text="{DynamicResource Str_Devices}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Border Width="1" Height="14" Background="#33FFFFFF" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="#30D158" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="#FF9F0A" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SessionName}" FontSize="12" FontWeight="SemiBold" Foreground="#F5F7FA" VerticalAlignment="Center" />
                     </StackPanel>
-                </Button>
-                <Border Width="1" Height="14" Background="{DynamicResource LineBrush}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" Fill="#30D158" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
-                    <Ellipse Width="7" Height="7" Fill="#FF9F0A" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding SessionName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding TelemetryText}" FontSize="11" Foreground="#C7CDD6" VerticalAlignment="Center" Margin="4,0" />
+
+                    <ComboBox ItemsSource="{Binding Displays}"
+                              SelectedItem="{Binding SelectedDisplay}"
+                              IsVisible="{Binding HasMultipleDisplays}"
+                              MinWidth="105"
+                              FontSize="11">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button Classes="HudBtn" Command="{Binding RequestKeyframeCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_RefreshKeyframeTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconRefresh}" />
+                            <TextBlock Text="{DynamicResource Str_Keyframe}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="HudBtn" Command="{Binding PushClipboardCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_PushClipboardTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconCopy}" />
+                            <TextBlock Text="{DynamicResource Str_Clipboard}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="HudFilesButton" Classes="HudBtn" Click="OnToggleFilesPanelClick" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_FilesPanelTitle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconFolder}" />
+                            <TextBlock Text="{DynamicResource Str_Files}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="HudBtn" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="{DynamicResource Str_FullscreenTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Classes="hudGlyph" Data="{StaticResource IconFullscreen}" />
+                            <TextBlock Text="{DynamicResource Str_Fullscreen}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Content="{DynamicResource Str_Disconnect}"
+                            Command="{Binding DisconnectCommand}"
+                            Background="#4A2A2A"
+                            Foreground="#FF6961"
+                            BorderBrush="#66FF453A"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Padding="10,3"
+                            FontSize="11"
+                            FontWeight="Medium" />
                 </StackPanel>
-
-                <TextBlock Text="{Binding TelemetryText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="4,0" />
-
-                <ComboBox ItemsSource="{Binding Displays}"
-                          SelectedItem="{Binding SelectedDisplay}"
-                          IsVisible="{Binding HasMultipleDisplays}"
-                          MinWidth="105"
-                          FontSize="11">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-
-                <Button Classes="HudBtn" Command="{Binding RequestKeyframeCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_RefreshKeyframeTip}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Classes="hudGlyph" Data="{StaticResource IconRefresh}" />
-                        <TextBlock Text="{DynamicResource Str_Keyframe}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="HudBtn" Command="{Binding PushClipboardCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_PushClipboardTip}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Classes="hudGlyph" Data="{StaticResource IconCopy}" />
-                        <TextBlock Text="{DynamicResource Str_Clipboard}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="HudFilesButton" Classes="HudBtn" Click="OnToggleFilesPanelClick" IsEnabled="{Binding IsConnected}" ToolTip.Tip="{DynamicResource Str_FilesPanelTitle}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Classes="hudGlyph" Data="{StaticResource IconFolder}" />
-                        <TextBlock Text="{DynamicResource Str_Files}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="HudBtn" Command="{Binding ToggleFullscreenCommand}" ToolTip.Tip="{DynamicResource Str_FullscreenTip}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Classes="hudGlyph" Data="{StaticResource IconFullscreen}" />
-                        <TextBlock Text="{DynamicResource Str_Fullscreen}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-
-                <Button Content="{DynamicResource Str_Disconnect}"
-                        Command="{Binding DisconnectCommand}"
-                        Background="#4A2A2A"
-                        Foreground="#FF6961"
-                        BorderBrush="#66FF453A"
-                        BorderThickness="1"
-                        CornerRadius="5"
-                        Padding="10,3"
-                        FontSize="11"
-                        FontWeight="Medium" />
-            </StackPanel>
-        </Border>
+            </Border>
+        </ThemeVariantScope>
 
         <!-- Drag-and-Drop Overlay over Remote Desktop -->
         <Border x:Name="SessionDropOverlay"
