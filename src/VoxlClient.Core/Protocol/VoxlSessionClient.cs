@@ -55,8 +55,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
     {
         if (OperatingSystem.IsMacOS())
         {
-            // Avoid .NET 11 Network.framework SafeDeleteNwContext SIGABRT on wake/disconnect (dotnet/runtime#139655, #136439).
-            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", false);
+            AppContext.SetSwitch("System.Net.Security.UseNetworkFramework", true);
         }
     }
 
@@ -188,6 +187,10 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                     linkedCts.Cancel();
                     try { await sendTask; } catch { }
                     try { await statsTask; } catch { }
+                    // Give macOS Network.framework dispatch callbacks a brief chance to drain
+                    // before disposing ws/handler (mitigates SafeDeleteNwContext race, dotnet/runtime#139655/#136439).
+                    if (OperatingSystem.IsMacOS())
+                        await Task.Delay(50);
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -297,7 +300,8 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                 var span = messageStream.GetBuffer().AsSpan(0, (int)messageStream.Length);
                 if (result.MessageType == WebSocketMessageType.Text)
                 {
-                    HandleTextMessage(span);
+                    if (!HandleTextMessage(span))
+                        return;
                 }
                 else if (result.MessageType == WebSocketMessageType.Binary && span.Length > 0)
                 {
@@ -311,7 +315,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
         }
     }
 
-    private void HandleTextMessage(ReadOnlySpan<byte> utf8)
+    private bool HandleTextMessage(ReadOnlySpan<byte> utf8)
     {
         ServerMessageDto? msg;
         try
@@ -320,11 +324,11 @@ public sealed class VoxlSessionClient : IAsyncDisposable
         }
         catch
         {
-            return;
+            return true;
         }
 
         if (msg is null)
-            return;
+            return true;
 
         switch (msg.Type)
         {
@@ -333,8 +337,9 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                 break;
 
             case "close":
-                _ = _socket?.CloseAsync(WebSocketCloseStatus.NormalClosure, "server close", CancellationToken.None);
-                break;
+                // Return cleanly so SendLoopAsync and ReceiveLoopAsync finish before disposal,
+                // avoiding concurrent CloseAsync + ReceiveAsync teardown on macOS Network.framework.
+                return false;
 
             case "clip":
                 if (msg.ClipboardText is not null)
@@ -357,6 +362,8 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                 RequestKeyframe();
                 break;
         }
+
+        return true;
     }
 
     private void HandleBinaryMessage(ReadOnlySpan<byte> data)

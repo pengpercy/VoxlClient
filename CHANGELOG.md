@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.9 - 2026-12-26
+
+### 中文
+- 恢复 macOS `System.Net.Security.UseNetworkFramework = true`，修复 `v0.1.8` 回退至 `SecureTransport` 后无法连接 TLS 1.3 服务端的问题。
+- 移除收到服务端 `close` 消息时的并发未等待 `CloseAsync()` 调用，并在 macOS 断连销毁前增加 `50 ms` 排空缓冲，以缓解休眠唤醒/断连时的原生回调竞态崩溃。
+
+### English
+- Re-enabled `System.Net.Security.UseNetworkFramework = true` on macOS to restore TLS 1.3 connectivity regressed in `v0.1.8`.
+- Removed the concurrent unawaited `CloseAsync()` call on server `close` messages and added a brief `50 ms` drain before socket disposal on macOS to mitigate the `SafeDeleteNwContext` teardown race.
+
 ## 0.1.8 - 2026-12-26
 
 ### 中文
