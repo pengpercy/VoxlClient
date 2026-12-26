@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.7 - 2026-12-26
+
+### 中文
+- 修复远程桌面顶部工具栏固定图钉按钮未居中对齐的问题，改为 `24 × 24` 正方形并统一按钮内容居中。
+
+### English
+- Fixed horizontal and vertical centering of the remote desktop top toolbar pin button by sizing it as a `24 × 24` square and centering `HudBtn` content.
+
 ## 0.1.6 - 2026-12-26
 
 ### 中文

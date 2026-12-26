@@ -32,6 +32,8 @@
             <Setter Property="Padding" Value="8,4" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
         <Style Selector="Button.HudBtn:pointerover">
@@ -160,7 +162,11 @@
                             Classes.Pinned="{Binding IsHudPinned}"
                             Command="{Binding ToggleHudPinCommand}"
                             ToolTip.Tip="{Binding HudPinTooltip}"
-                            Padding="6,4">
+                            Width="24"
+                            Height="24"
+                            MinWidth="0"
+                            MinHeight="0"
+                            Padding="0">
                         <Path Classes="hudGlyph" Data="{StaticResource IconPin}" />
                     </Button>
 
