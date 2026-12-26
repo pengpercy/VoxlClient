@@ -137,15 +137,22 @@ public partial class SessionWindow : Window
         if (!OperatingSystem.IsMacOS())
             return;
 
-        NativeMenuItem Item(string zh, string en, System.Windows.Input.ICommand command, KeyGesture? gesture = null) =>
-            new(vm.Localization.IsChinese ? zh : en) { Command = command, Gesture = gesture };
+        var headers = new List<(NativeMenuItem Item, string Zh, string En)>();
+        NativeMenuItem Item(string zh, string en, System.Windows.Input.ICommand? command = null, KeyGesture? gesture = null)
+        {
+            var item = new NativeMenuItem(vm.Localization.IsChinese ? zh : en) { Command = command, Gesture = gesture };
+            headers.Add((item, zh, en));
+            return item;
+        }
 
         NativeMenuItem Group(string zh, string en, params NativeMenuItem[] items)
         {
             var menu = new NativeMenu();
             foreach (var item in items)
                 menu.Items.Add(item);
-            return new NativeMenuItem(vm.Localization.IsChinese ? zh : en) { Menu = menu };
+            var group = Item(zh, en);
+            group.Menu = menu;
+            return group;
         }
 
         var root = new NativeMenu();
@@ -158,6 +165,13 @@ public partial class SessionWindow : Window
             Item("切换全屏", "Toggle Full Screen", vm.ToggleFullscreenCommand, new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Control)),
             Item("固定工具栏", "Toggle Toolbar Pin", vm.ToggleHudPinCommand)));
         NativeMenu.SetMenu(this, root);
+        void UpdateHeaders()
+        {
+            foreach (var (item, zh, en) in headers)
+                item.Header = vm.Localization.IsChinese ? zh : en;
+        }
+        vm.Localization.Changed += UpdateHeaders;
+        Closed += (_, _) => vm.Localization.Changed -= UpdateHeaders;
         MacMenuLocalization.AttachWindowMenu(this, vm.Localization);
     }
 

@@ -15,6 +15,8 @@ namespace VoxlClient.Views;
 
 public partial class MainWindow : Window
 {
+    private readonly bool _rightLayout = DesktopWindowChrome.ButtonsOnRight;
+    private const double RailWidth = 44;
     private const double SidebarMinimumWidth = 160;
     private double _sidebarWidth = 212;
     private bool _sidebarAnimating;
@@ -29,7 +31,7 @@ public partial class MainWindow : Window
     private readonly Controls.SlideAnimation _viewModeMotion;
     private readonly Controls.SlideAnimation _dialogMotion;
     private readonly List<(NativeMenuItem Item, string Zh, string En)> _localizedMenuItems = [];
-    private readonly UpdateSettingsService _updateSettings = new();
+    private SettingsWindow? _settingsWindow;
     private readonly Dictionary<string, SessionWindow> _openSessions = new(StringComparer.OrdinalIgnoreCase);
     private bool _nativeMenuAttached;
     private bool _autoUpdateCheckScheduled;
@@ -52,7 +54,7 @@ public partial class MainWindow : Window
         ];
         NavActivePill.RenderTransform = _navPillTransform;
 
-        _sidebarMotion = new Controls.SlideAnimation(this, 220);
+        _sidebarMotion = new Controls.SlideAnimation(this, _rightLayout ? 160 : 220);
         _viewModeMotion = new Controls.SlideAnimation(this, 220);
         _dialogMotion = new Controls.SlideAnimation(this, 200);
         GridViewHost.RenderTransform = _gridViewTransform;
@@ -78,7 +80,7 @@ public partial class MainWindow : Window
 
         SidebarHost.SizeChanged += (_, _) =>
         {
-            if (!_sidebarAnimating && SidebarHost.IsVisible)
+            if (!_sidebarAnimating && SidebarSplitter.IsVisible && SidebarHost.Bounds.Width >= SidebarMinimumWidth)
             {
                 _sidebarWidth = SidebarHost.Bounds.Width;
                 UpdateToolbarTitleOffset(_sidebarWidth);
@@ -99,15 +101,32 @@ public partial class MainWindow : Window
     private void ApplyPlatformCaptionInsets()
     {
         var leftInset = DesktopWindowChrome.LeftCaptionInset;
-        var rightInset = DesktopWindowChrome.RightCaptionInset;
+
+        TopBar.IsVisible = _rightLayout;
+        StationarySidebarToggle.IsVisible = SideSearch.IsVisible = SidebarTitle.IsVisible = !_rightLayout;
+        if (_rightLayout)
+        {
+            Classes.Set("rightLayout", true);
+            PositionRailItems(_sidebarWidth);
+            ExtendClientAreaTitleBarHeightHint = TopBar.Height;
+            DashboardGrid.Margin = new Thickness(0, TopBar.Height, 0, 0);
+            DashboardGrid.Background = Brushes.Transparent;
+            SidebarHost.Background = Brushes.Transparent;
+            SidebarHost.BorderThickness = default;
+            PageToolbar.BorderThickness = default;
+            PageToolbar.PointerPressed -= OnTitleBarPointerPressed;
+            Avalonia.Controls.Chrome.WindowDecorationProperties.SetElementRole(PageToolbar,
+                WindowDecorationsElementRole.User);
+            return;
+        }
 
         StationarySidebarToggle.Margin = new Thickness(leftInset, 10, 0, 0);
-        ToolbarRightActions.Margin = new Thickness(0, 0, rightInset, 0);
         UpdateToolbarTitleOffset(_sidebarWidth);
     }
 
     private void UpdateToolbarTitleOffset(double currentSidebarWidth)
     {
+        if (_rightLayout) return;
         var toggleClearance = DesktopWindowChrome.LeftCaptionInset + 32 + 10;
         var offset = Math.Max(0, toggleClearance - currentSidebarWidth - 16);
         ToolbarTitleText.Margin = new Thickness(offset, 0, 0, 0);
@@ -139,26 +158,66 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm)
             return;
 
+        RestoreWindowSize(vm);
         vm.SidebarVisibilityChanged += SlideSidebar;
         vm.ActiveNavIndexChanged += idx => _navPillTransform.Y = idx * NavItemPitch;
         vm.ViewModeChanged += AnimateViewModeSwitch;
         vm.DeviceDialogVisibilityChanged += AnimateDeviceDialog;
-        vm.CheckForUpdatesRequested += () => UpdateWindowService.CheckInteractively(_updateSettings, vm.Localization, this);
+        vm.CheckForUpdatesRequested += () => UpdateWindowService.CheckInteractively(vm.Preferences, vm.Localization, this);
+        vm.SettingsRequested += () =>
+        {
+            if (_settingsWindow is null)
+            {
+                _settingsWindow = new SettingsWindow { DataContext = vm };
+                _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+                _settingsWindow.Show(this);
+            }
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+                _settingsWindow.WindowState = WindowState.Normal;
+            _settingsWindow.Activate();
+        };
         vm.OpenSessionRequested += host => OpenSessionWindow(vm, host);
 
         Opened += (_, _) =>
         {
-            if (_autoUpdateCheckScheduled) return;
+            if (_autoUpdateCheckScheduled || !vm.Settings.CheckOnStartup) return;
             _autoUpdateCheckScheduled = true;
             _ = Task.Run(async () =>
             {
                 await Task.Delay(2500);
                 await Dispatcher.UIThread.InvokeAsync(() =>
-                    UpdateWindowService.CheckAutomaticallyAsync(_updateSettings, vm.Localization, this));
+                    UpdateWindowService.CheckAutomaticallyAsync(vm.Preferences, vm.Localization, this));
             });
         };
 
         AttachMacNativeMenu(vm);
+    }
+
+    private void RestoreWindowSize(MainWindowViewModel vm)
+    {
+        var settings = vm.Settings;
+        var width = settings.WindowWidth >= MinWidth ? settings.WindowWidth : Width;
+        var height = settings.WindowHeight >= MinHeight ? settings.WindowHeight : Height;
+        if (Screens.Primary is { } screen)
+        {
+            var area = screen.WorkingArea.Size.ToSize(screen.Scaling);
+            width = Math.Min(width, area.Width);
+            height = Math.Min(height, area.Height);
+        }
+        Width = width;
+        Height = height;
+        var normalSize = new Size(width, height);
+        Resized += (_, e) =>
+        {
+            if (WindowState == WindowState.Normal && e.ClientSize.Width >= MinWidth && e.ClientSize.Height >= MinHeight)
+                normalSize = e.ClientSize;
+        };
+        Closing += (_, _) =>
+        {
+            settings.WindowWidth = normalSize.Width;
+            settings.WindowHeight = normalSize.Height;
+            vm.Preferences.Save();
+        };
     }
 
     private void OpenSessionWindow(MainWindowViewModel mainVm, HostItemViewModel host)
@@ -172,7 +231,11 @@ public partial class MainWindow : Window
         }
 
         var sessionVm = new SessionWindowViewModel(host, mainVm.Localization, mainVm.SaveHostMetadata);
-        var sessionWindow = new SessionWindow(sessionVm);
+        sessionVm.IsHudPinned = mainVm.Settings.PinToolbar;
+        var sessionWindow = new SessionWindow(sessionVm)
+        {
+            WindowState = mainVm.Settings.StartFullscreen ? WindowState.FullScreen : WindowState.Normal
+        };
         _openSessions[host.Id] = sessionWindow;
 
         sessionVm.ShowDevicesRequested += BringMainWindowForward;
@@ -253,27 +316,44 @@ public partial class MainWindow : Window
         }
     }
 
+    private void PositionRailItems(double width)
+    {
+        // Keep the icon centers anchored to the left edge, even when reversing mid-slide.
+        var expansion = Math.Clamp((width - RailWidth) / (_sidebarWidth - RailWidth), 0, 1);
+        var inset = 6 + 5 * expansion;
+        SideNav.Margin = new Thickness(inset, 8, inset, 12);
+        SettingsButton.Margin = new Thickness(inset, 8, inset, 14);
+    }
+
     private void SlideSidebar(bool open)
     {
         var col = DashboardGrid.ColumnDefinitions[0];
         var startWidth = col.ActualWidth;
-        var targetWidth = open ? _sidebarWidth : 0;
+        var targetWidth = open ? _sidebarWidth : (_rightLayout ? RailWidth : 0);
+        if (open) Classes.Remove("compactRail");
         _sidebarAnimating = true;
         SidebarSplitter.IsVisible = false;
         col.MinWidth = 0;
-        SidebarHost.Width = _sidebarWidth;
-        SidebarHost.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+        if (!_rightLayout)
+        {
+            SidebarHost.Width = _sidebarWidth;
+            SidebarHost.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+        }
         SidebarHost.IsVisible = true;
 
         _sidebarMotion.Start(progress =>
         {
             var current = Math.Max(0, startWidth + (targetWidth - startWidth) * progress);
             col.Width = new GridLength(current, GridUnitType.Pixel);
-            UpdateToolbarTitleOffset(current);
+            if (_rightLayout)
+                PositionRailItems(current);
+            else
+                UpdateToolbarTitleOffset(current);
             if (progress < 1)
                 return;
 
-            SidebarHost.IsVisible = open;
+            Classes.Set("compactRail", _rightLayout && !open);
+            SidebarHost.IsVisible = open || _rightLayout;
             SidebarHost.Width = double.NaN;
             SidebarHost.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
             col.MinWidth = open ? SidebarMinimumWidth : 0;
@@ -284,12 +364,8 @@ public partial class MainWindow : Window
 
     private void OnSidebarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.Handled || e.Source is not Visual source)
-            return;
-        if (source is Button or TextBox || source.FindAncestorOfType<Button>() is not null ||
-            source.FindAncestorOfType<TextBox>() is not null)
-            return;
-        OnTitleBarPointerPressed(sender, e);
+        if (!e.Handled)
+            OnTitleBarPointerPressed(sender, e);
     }
 
     private void AnimateViewModeSwitch(bool toGridView)
@@ -402,6 +478,9 @@ public partial class MainWindow : Window
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (e.Source is Visual source && (source is TextBox or Button ||
+            source.FindAncestorOfType<TextBox>() is not null || source.FindAncestorOfType<Button>() is not null))
+            return;
         if (e.ClickCount == 1 &&
             WindowState != WindowState.FullScreen &&
             e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -453,7 +532,7 @@ public partial class MainWindow : Window
             MakeItem("缩略图视图", "Thumbnail View", vm.SetGridViewCommand, new KeyGesture(Key.D1, KeyModifiers.Meta)),
             MakeItem("列表视图", "List View", vm.SetListViewCommand, new KeyGesture(Key.D2, KeyModifiers.Meta)),
             new NativeMenuItemSeparator(),
-            MakeItem("切换语言 (中文 / English)", "Switch Language (中文 / English)", vm.ToggleLanguageCommand)
+            MakeItem("设置…", "Settings…", vm.OpenSettingsCommand, new KeyGesture(Key.OemComma, KeyModifiers.Meta))
         ));
 
         rootMenu.Items.Add(MakeGroup("窗口", "Window",

@@ -1,12 +1,38 @@
 using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Text.Json.Serialization;
 using VoxlClient.Core.Storage;
 
 namespace VoxlClient.Services;
 
-public sealed class UpdateSettings
+public sealed class UpdateSettings : ObservableObject
 {
-    public bool AutoInstallUpdates { get; set; }
+    private int _language = 0;
+    public int Language { get => _language; set => SetProperty(ref _language, value); }
+
+    private int _theme = 0;
+    public int Theme { get => _theme; set => SetProperty(ref _theme, value); }
+
+    private bool _startFullscreen = true;
+    public bool StartFullscreen { get => _startFullscreen; set => SetProperty(ref _startFullscreen, value); }
+
+    private bool _pinToolbar = false;
+    public bool PinToolbar { get => _pinToolbar; set => SetProperty(ref _pinToolbar, value); }
+
+    private bool _autoResize = true;
+    public bool AutoResize { get => _autoResize; set => SetProperty(ref _autoResize, value); }
+
+    private bool _reconnect = true;
+    public bool Reconnect { get => _reconnect; set => SetProperty(ref _reconnect, value); }
+
+    private bool _checkOnStartup = true;
+    public bool CheckOnStartup { get => _checkOnStartup; set => SetProperty(ref _checkOnStartup, value); }
+
+    private bool _autoInstallUpdates = false;
+    public bool AutoInstallUpdates { get => _autoInstallUpdates; set => SetProperty(ref _autoInstallUpdates, value); }
+
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
     public string? SkipVersion { get; set; }
 }
 
@@ -25,6 +51,7 @@ public sealed class UpdateSettingsService
         var dir = Path.GetDirectoryName(HostStore.GetDefaultPath()) ?? ".";
         _path = Path.Combine(dir, "update_settings.json");
         Settings = Load();
+        Settings.PropertyChanged += (_, _) => Save();
     }
 
     public UpdateSettings Settings { get; }
@@ -51,7 +78,8 @@ public sealed class UpdateSettingsService
             if (!string.IsNullOrEmpty(dir))
                 Directory.CreateDirectory(dir);
             var json = JsonSerializer.Serialize(Settings, UpdateSettingsJsonContext.Default.UpdateSettings);
-            File.WriteAllText(_path, json);
+            File.WriteAllText(_path + ".tmp", json);
+            File.Move(_path + ".tmp", _path, overwrite: true);
         }
         catch { }
     }

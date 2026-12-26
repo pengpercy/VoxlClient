@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.4 - 2026-12-26
+
+### 中文
+- 新增设置窗口，可选择中文、英文或跟随系统，切换浅色、深色或系统主题，并管理全屏、工具栏、新设备连接默认值和更新偏好。
+- 窗口控制按钮在右侧时，主窗口采用渐变顶栏，提供居中搜索框和返回按钮。收起侧边栏后仍可通过图标导航和打开设置。
+- 主窗口首次启动默认为 1165 × 815，以后每次启动居中显示，并恢复上次普通窗口的尺寸。
+- 修复收起侧边栏时图标先向右跳动的问题，缩短切换动画，收起后图标居中显示。
+- 改进 Linux 中文字体显示，优化窗口圆角、边框和阴影。
+- 优化设置项对齐和配色，列表视图图标改为带三角标记的三行列表。
+
+### English
+- Added Settings for language, light, dark or system appearance, fullscreen, toolbar pinning, new device defaults and update preferences.
+- When window controls are on the right, the main window has a gradient title bar with centered search and a back button. The collapsed sidebar keeps navigation and Settings accessible.
+- The main window starts at 1165 × 815, opens centered and remembers its last non-maximized size.
+- Fixed icons jumping to the right when collapsing the sidebar. The shorter animation leaves icons centered in the collapsed sidebar.
+- Improved Chinese font selection, window corners, outlines and shadows on Linux.
+- Refined settings alignment and colors and added a distinct three-row list view icon.
+
 ## 0.1.3 - 2026-12-26
 
 ### 中文

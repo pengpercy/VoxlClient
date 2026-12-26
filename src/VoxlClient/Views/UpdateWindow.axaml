@@ -15,12 +15,12 @@
         ExtendClientAreaTitleBarHeightHint="38"
         chrome:WindowDrawnDecorations.TitleBarDecorations="CloseButton"
         UseLayoutRounding="True"
-        Background="#2A2A2C">
+        Background="{DynamicResource PanelBrush}">
 
     <Window.Styles>
         <Style Selector="Button.UpdSecondary">
-            <Setter Property="Background" Value="#4A4A4C" />
-            <Setter Property="Foreground" Value="#EBEBEB" />
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Padding" Value="14,5" />
             <Setter Property="FontSize" Value="12.5" />
@@ -28,31 +28,18 @@
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
         <Style Selector="Button.UpdSecondary:pointerover">
-            <Setter Property="Background" Value="#5A5A5C" />
-        </Style>
-        <Style Selector="Button.UpdPrimary">
-            <Setter Property="Background" Value="#0A84FF" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="14,5" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FocusAdorner" Value="{x:Null}" />
-        </Style>
-        <Style Selector="Button.UpdPrimary:pointerover">
-            <Setter Property="Background" Value="#2196FF" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
     </Window.Styles>
 
-    <Border Background="#2A2A2C" BorderBrush="#3E3E40" BorderThickness="1" CornerRadius="10">
+    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="10">
         <Grid RowDefinitions="38,*">
             <!-- Titlebar drag track -->
             <Border Grid.Row="0" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
                 <TextBlock Text="{Binding WindowTitle}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
-                           Foreground="#D1D1D6"
+                           Foreground="{DynamicResource SecondaryBrush}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            IsHitTestVisible="False" />
@@ -63,23 +50,23 @@
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Width="540" IsVisible="{Binding IsPromptMode}">
                     <Image Grid.Column="0" Source="avares://VoxlClient/Assets/app_icon.png" Width="56" Height="56" VerticalAlignment="Top" />
                     <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
-                        <TextBlock Grid.Row="0" Text="{Binding UpdateTitleText}" FontWeight="SemiBold" FontSize="15" Foreground="#F2F2F7" />
+                        <TextBlock Grid.Row="0" Text="{Binding UpdateTitleText}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextBrush}" />
                         <TextBlock Grid.Row="1" Text="{Binding UpdateDescriptionText}" FontSize="12.5" TextWrapping="Wrap"
-                                   Foreground="#B0B0B5" Margin="0,6,0,0" />
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" />
                         <TextBlock Grid.Row="2" Text="{DynamicResource Str_UpdateReleaseNotes}" FontSize="12.5" FontWeight="SemiBold"
-                                   Foreground="#E5E5E7" Margin="0,14,0,6" />
+                                   Foreground="{DynamicResource TextBrush}" Margin="0,14,0,6" />
                         <Border Grid.Row="3" Height="220" CornerRadius="7" Padding="12,10"
-                                Background="#202022" BorderBrush="#3E3E40" BorderThickness="1">
+                                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <SelectableTextBlock Text="{Binding ReleaseNotesText}"
                                                      FontSize="12"
                                                      LineHeight="18"
-                                                     Foreground="#D6D6DC"
+                                                     Foreground="{DynamicResource SecondaryBrush}"
                                                      TextWrapping="Wrap" />
                             </ScrollViewer>
                         </Border>
                         <CheckBox Grid.Row="4" IsVisible="{Binding CanAutoInstall}" IsChecked="{Binding AutoInstallUpdates}" Margin="0,12,0,0"
-                                  Foreground="#D1D1D6" FontSize="12.5"
+                                  Foreground="{DynamicResource SecondaryBrush}" FontSize="12.5"
                                   Content="{DynamicResource Str_UpdateAutoInstall}" />
                         <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
                             <Button Grid.Column="0" Classes="UpdSecondary" Content="{DynamicResource Str_UpdateSkipVersion}"
@@ -87,7 +74,7 @@
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                                 <Button Classes="UpdSecondary" Content="{DynamicResource Str_UpdateRemindLater}"
                                         Command="{Binding RemindMeLaterCommand}" />
-                                <Button Classes="UpdPrimary" Content="{Binding InstallButtonText}"
+                                <Button Classes="primary" Content="{Binding InstallButtonText}"
                                         Command="{Binding InstallUpdateCommand}" IsDefault="True" />
                             </StackPanel>
                         </Grid>
@@ -98,22 +85,22 @@
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Width="400" IsVisible="{Binding IsProgressMode}">
                     <Image Grid.Column="0" Source="avares://VoxlClient/Assets/app_icon.png" Width="56" Height="56" VerticalAlignment="Top" />
                     <StackPanel Grid.Column="1" Spacing="10">
-                        <TextBlock Text="{Binding StageText}" FontWeight="SemiBold" FontSize="14" Foreground="#F2F2F7" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding StageText}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" />
                         <ProgressBar Height="5" MinHeight="5" CornerRadius="3" Minimum="0" Maximum="1"
-                                     Foreground="#0A84FF" Background="#3E3E40"
+                                     Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource OutlineBrush}"
                                      Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
                                      IsVisible="{Binding !ShowDismiss}" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="30">
-                            <TextBlock Grid.Column="0" Text="{Binding DetailText}" FontSize="12" Foreground="#A1A1A6"
+                            <TextBlock Grid.Column="0" Text="{Binding DetailText}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                        TextWrapping="Wrap" VerticalAlignment="Center" />
                             <Panel Grid.Column="1" VerticalAlignment="Bottom">
                                 <Button Classes="UpdSecondary" Content="{DynamicResource Str_Cancel}"
                                         Command="{Binding CancelUpdateCommand}"
                                         IsVisible="{Binding ShowCancel}" IsEnabled="{Binding CanCancel}" />
-                                <Button Classes="UpdPrimary" Content="{DynamicResource Str_UpdateInstallAndRelaunch}"
+                                <Button Classes="primary" Content="{DynamicResource Str_UpdateInstallAndRelaunch}"
                                         Command="{Binding InstallAndRelaunchCommand}"
                                         IsVisible="{Binding ShowInstallAndRelaunch}" IsDefault="{Binding ShowInstallAndRelaunch}" />
-                                <Button Classes="UpdPrimary" Content="{DynamicResource Str_UpdateOk}"
+                                <Button Classes="primary" Content="{DynamicResource Str_UpdateOk}"
                                         Command="{Binding DismissCommand}"
                                         IsVisible="{Binding ShowDismiss}" IsDefault="{Binding ShowDismiss}" />
                             </Panel>

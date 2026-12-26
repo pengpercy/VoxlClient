@@ -10,13 +10,12 @@
         Icon="avares://VoxlClient/Assets/app_icon.png"
         Width="1280" Height="800"
         MinWidth="640" MinHeight="420"
-        WindowState="FullScreen"
         UseLayoutRounding="True"
         Background="#141414">
 
     <Window.Styles>
         <Style Selector="Path.hudGlyph">
-            <Setter Property="Stroke" Value="#E5E5E7" />
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
             <Setter Property="StrokeThickness" Value="1.4" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
@@ -28,7 +27,7 @@
         </Style>
         <Style Selector="Button.HudBtn">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#E5E5E7" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="8,4" />
             <Setter Property="FontSize" Value="12" />
@@ -36,14 +35,14 @@
             <Setter Property="FocusAdorner" Value="{x:Null}" />
         </Style>
         <Style Selector="Button.HudBtn:pointerover">
-            <Setter Property="Background" Value="#3A3A3C" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
         <Style Selector="Button.HudBtn.Pinned">
-            <Setter Property="Background" Value="#330A84FF" />
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
         </Style>
         <Style Selector="Button.HudBtn.Pinned Path.hudGlyph">
-            <Setter Property="Stroke" Value="#0A84FF" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
         </Style>
     </Window.Styles>
 
@@ -54,10 +53,10 @@
 
         <!-- Connecting Overlay -->
         <Border IsVisible="{Binding !IsConnected}" Background="#AA141414" IsHitTestVisible="False">
-            <Border Background="#2A2A2C" BorderBrush="#48484A" BorderThickness="1" CornerRadius="10" Padding="22,16" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="22,16" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Spacing="6" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding SessionName}" FontSize="15" FontWeight="SemiBold" Foreground="#F2F2F7" HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding Status}" FontSize="12" Foreground="#AEAEB2" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding SessionName}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
         </Border>
@@ -76,8 +75,8 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Top"
                 Margin="0,10,0,0"
-                Background="#E62A2A2C"
-                BorderBrush="#48484A"
+                Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource LineBrush}"
                 BorderThickness="1"
                 CornerRadius="9"
                 Padding="8,4"
@@ -106,15 +105,15 @@
                         <TextBlock Text="{DynamicResource Str_Devices}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Border Width="1" Height="14" Background="#48484A" />
+                <Border Width="1" Height="14" Background="{DynamicResource LineBrush}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <Ellipse Width="7" Height="7" Fill="#30D158" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
                     <Ellipse Width="7" Height="7" Fill="#FF9F0A" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding SessionName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding SessionName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <TextBlock Text="{Binding TelemetryText}" FontSize="11" Foreground="#AEAEB2" VerticalAlignment="Center" Margin="4,0" />
+                <TextBlock Text="{Binding TelemetryText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="4,0" />
 
                 <ComboBox ItemsSource="{Binding Displays}"
                           SelectedItem="{Binding SelectedDisplay}"
@@ -170,8 +169,8 @@
         <Border x:Name="SessionDropOverlay"
                 IsVisible="False"
                 IsHitTestVisible="False"
-                Background="#770A84FF"
-                BorderBrush="#CC5AC8FA"
+                Background="#77096B77"
+                BorderBrush="{DynamicResource AccentBrush}"
                 BorderThickness="2"
                 CornerRadius="12"
                 Margin="16">
@@ -191,18 +190,18 @@
                 Margin="0,58,14,14"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
-                Background="#EE242426"
-                BorderBrush="#48484A"
+                Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource LineBrush}"
                 BorderThickness="1"
                 CornerRadius="12"
                 DragDrop.AllowDrop="True"
                 chrome:WindowDecorationProperties.ElementRole="User">
             <Grid RowDefinitions="Auto,Auto,*,Auto">
-                <Border Grid.Row="0" Padding="14,10" BorderBrush="#38383A" BorderThickness="0,0,0,1">
+                <Border Grid.Row="0" Padding="14,10" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
                     <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Path Data="{StaticResource IconFolder}" Stroke="#E5E5E7" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
-                            <TextBlock Text="{DynamicResource Str_FilesPanelTitle}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F2F2F7" VerticalAlignment="Center" />
+                            <Path Data="{StaticResource IconFolder}" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Str_FilesPanelTitle}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                             <Button Classes="HudBtn" Padding="6,4" Click="OnFilesUpClick" ToolTip.Tip="{DynamicResource Str_FilesUp}">
@@ -224,8 +223,8 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Row="1" Background="#1D1D1F" Padding="12,6" BorderBrush="#343436" BorderThickness="0,0,0,1">
-                    <TextBlock x:Name="RemoteFilesPathText" Text="~/" FontSize="11.5" Foreground="#AEAEB2" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Row="1" Background="{DynamicResource InputBrush}" Padding="12,6" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                    <TextBlock x:Name="RemoteFilesPathText" Text="~/" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
                 </Border>
 
                 <Panel Grid.Row="2" MinHeight="180" MaxHeight="390">
@@ -235,10 +234,10 @@
                                 <DataTemplate x:DataType="views:RemoteFileRow">
                                     <Border Background="Transparent" CornerRadius="6" Padding="8,6" DoubleTapped="OnRemoteFileRowDoubleTapped">
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-                                            <Path Grid.Column="0" Data="{StaticResource IconFolder}" Fill="#4DA3FF" Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsDir}" VerticalAlignment="Center" />
-                                            <Path Grid.Column="0" Data="{StaticResource IconFile}" Stroke="#B0B0B5" StrokeThickness="1.3" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" IsVisible="{Binding !IsDir}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" Foreground="#F2F2F7" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding DisplaySize}" FontSize="11" Foreground="#8E8E93" VerticalAlignment="Center" />
+                                            <Path Grid.Column="0" Data="{StaticResource IconFolder}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsDir}" VerticalAlignment="Center" />
+                                            <Path Grid.Column="0" Data="{StaticResource IconFile}" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.3" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" IsVisible="{Binding !IsDir}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding DisplaySize}" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                             <Button Grid.Column="3" Classes="HudBtn" Padding="5,3" Click="OnRemoteFileDownloadClick" ToolTip.Tip="{DynamicResource Str_FilesDownload}">
                                                 <Path Classes="hudGlyph" Data="{StaticResource IconDownload}" Width="12" Height="12" />
                                             </Button>
@@ -251,14 +250,14 @@
                     <TextBlock x:Name="RemoteFilesEmptyText"
                                Text="{DynamicResource Str_FilesEmpty}"
                                FontSize="12"
-                               Foreground="#8E8E93"
+                               Foreground="{DynamicResource MutedBrush}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                IsVisible="False" />
                 </Panel>
 
-                <Border Grid.Row="3" Padding="12,7" BorderBrush="#343436" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="RemoteFilesStatusText" FontSize="11" Foreground="#98989D" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Row="3" Padding="12,7" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+                    <TextBlock x:Name="RemoteFilesStatusText" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
                 </Border>
             </Grid>
         </Border>
@@ -271,15 +270,15 @@
                 Margin="0,0,18,18"
                 MinWidth="240"
                 MaxWidth="360"
-                Background="#EA262628"
-                BorderBrush="#48484A"
+                Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource LineBrush}"
                 BorderThickness="1"
                 CornerRadius="9"
                 Padding="14,10"
                 IsHitTestVisible="False">
             <StackPanel Spacing="6">
-                <TextBlock x:Name="TransferToastText" FontSize="12" Foreground="#F2F2F7" TextTrimming="CharacterEllipsis" />
-                <ProgressBar x:Name="TransferToastProgress" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Foreground="#0A84FF" Background="#3E3E40" />
+                <TextBlock x:Name="TransferToastText" FontSize="12" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                <ProgressBar x:Name="TransferToastProgress" Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource LineBrush}" />
             </StackPanel>
         </Border>
     </Grid>

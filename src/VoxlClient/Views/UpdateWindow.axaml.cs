@@ -117,7 +117,6 @@ public partial class UpdateViewModel : ObservableObject
     {
         if (_settingsService is null) return;
         _settingsService.Settings.AutoInstallUpdates = value;
-        _settingsService.Save();
     }
 
     public async Task CheckAsync()

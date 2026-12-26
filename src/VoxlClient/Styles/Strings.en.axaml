@@ -88,4 +88,21 @@
     <x:String x:Key="Str_FilesDownloading">Downloading {0}…</x:String>
     <x:String x:Key="Str_FilesDownloaded">Downloaded {0}</x:String>
     <x:String x:Key="Str_FilesDisabled">File transfer is disabled on the server</x:String>
+    <x:String x:Key="Str_Settings">Settings</x:String>
+    <x:String x:Key="Str_Appearance">Appearance</x:String>
+    <x:String x:Key="Str_InterfaceLanguage">Language</x:String>
+    <x:String x:Key="Str_Theme">Theme</x:String>
+    <x:String x:Key="Str_System">System default</x:String>
+    <x:String x:Key="Str_Light">Light</x:String>
+    <x:String x:Key="Str_Dark">Dark</x:String>
+    <x:String x:Key="Str_Sessions">Remote sessions</x:String>
+    <x:String x:Key="Str_StartFullscreen">Open sessions in full screen</x:String>
+    <x:String x:Key="Str_PinToolbar">Pin the toolbar by default</x:String>
+    <x:String x:Key="Str_NewDefaults">Defaults for new devices</x:String>
+    <x:String x:Key="Str_Updates">Software updates</x:String>
+    <x:String x:Key="Str_StartupCheck">Check for updates at startup</x:String>
+    <x:String x:Key="Str_GoBack">Back</x:String>
+    <x:String x:Key="Str_Close">Close</x:String>
+    <x:String x:Key="Str_Minimize">Minimize</x:String>
+    <x:String x:Key="Str_Maximize">Maximize</x:String>
 </ResourceDictionary>

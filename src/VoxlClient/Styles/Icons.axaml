@@ -16,7 +16,11 @@
     <StreamGeometry x:Key="IconStar">M6,0.6 L7.65,3.95 L11.35,4.48 L8.67,7.09 L9.3,10.77 L6,9.03 L2.7,10.77 L3.33,7.09 L0.65,4.48 L4.35,3.95 Z</StreamGeometry>
     <StreamGeometry x:Key="IconMonitor">M0.9,0.6 L11.1,0.6 C11.6,0.6 12,1.0 12,1.5 L12,8.1 C12,8.6 11.6,9.0 11.1,9.0 L0.9,9.0 C0.4,9.0 0,8.6 0,8.1 L0,1.5 C0,1.0 0.4,0.6 0.9,0.6 Z M4.2,11.2 L7.8,11.2 M6,9.0 L6,11.2</StreamGeometry>
     <StreamGeometry x:Key="IconGrid">M0.7,0.7 L4.7,0.7 L4.7,4.7 L0.7,4.7 Z M7.3,0.7 L11.3,0.7 L11.3,4.7 L7.3,4.7 Z M0.7,7.3 L4.7,7.3 L4.7,11.3 L0.7,11.3 Z M7.3,7.3 L11.3,7.3 L11.3,11.3 L7.3,11.3 Z</StreamGeometry>
-    <StreamGeometry x:Key="IconList">M1,2 L11,2 M1,6 L11,6 M1,10 L11,10</StreamGeometry>
+    <StreamGeometry x:Key="IconList">
+        M0,0 L3,2 L0,4 Z M5,1.25 H16 V2.75 H5 Z
+        M0,5 L3,7 L0,9 Z M5,6.25 H16 V7.75 H5 Z
+        M0,10 L3,12 L0,14 Z M5,11.25 H16 V12.75 H5 Z
+    </StreamGeometry>
     <StreamGeometry x:Key="IconSort">M3.2,1 L3.2,10.5 M1,3.2 L3.2,1 L5.4,3.2 M8.8,10.5 L8.8,1 M6.6,8.3 L8.8,10.5 L11,8.3</StreamGeometry>
     <StreamGeometry x:Key="IconRefresh">M10.4,5.5 A4.7,4.7 0 1 1 9.1,2.2 M9.3,0.5 L9.3,2.7 L7.1,2.7</StreamGeometry>
     <StreamGeometry x:Key="IconFullscreen">M1,4 L1,1 L4,1 M8,1 L11,1 L11,4 M11,8 L11,11 L8,11 M4,11 L1,11 L1,8</StreamGeometry>

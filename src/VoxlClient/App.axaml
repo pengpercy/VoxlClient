@@ -4,7 +4,7 @@
              x:Class="VoxlClient.App"
              x:DataType="vm:MainWindowViewModel"
              Name="VoxlClient"
-             RequestedThemeVariant="Dark">
+             RequestedThemeVariant="Default">
     <NativeMenu.Menu>
         <NativeMenu>
             <NativeMenuItem Header="{DynamicResource Str_CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}" />
@@ -12,6 +12,56 @@
     </NativeMenu.Menu>
     <Application.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="WindowEdgeBrush">#8C000000</SolidColorBrush>
+                    <SolidColorBrush x:Key="WorkspaceBrush">#98222224</SolidColorBrush>
+                    <SolidColorBrush x:Key="CanvasBrush">#222222</SolidColorBrush>
+                    <SolidColorBrush x:Key="CardBrush">#2E2E30</SolidColorBrush>
+                    <SolidColorBrush x:Key="PanelBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="SideBrush">#343437</SolidColorBrush>
+                    <SolidColorBrush x:Key="LineBrush">#1A1A1A</SolidColorBrush>
+                    <SolidColorBrush x:Key="TextBrush">#F2F2F7</SolidColorBrush>
+                    <SolidColorBrush x:Key="SecondaryBrush">#D1D1D6</SolidColorBrush>
+                    <SolidColorBrush x:Key="MutedBrush">#A1A1A6</SolidColorBrush>
+                    <SolidColorBrush x:Key="HoverBrush">#48484A</SolidColorBrush>
+                    <SolidColorBrush x:Key="SelectedBrush">#365061</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentBrush">#65D1C6</SolidColorBrush>
+                    <SolidColorBrush x:Key="InputBrush">#3D3D3F</SolidColorBrush>
+                    <SolidColorBrush x:Key="OutlineBrush">#525254</SolidColorBrush>
+                    <SolidColorBrush x:Key="SearchBrush">#40FFFFFF</SolidColorBrush>
+                    <LinearGradientBrush x:Key="HeaderBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Offset="0" Color="#292E38" />
+                        <GradientStop Offset="0.3" Color="#203E40" />
+                        <GradientStop Offset="0.62" Color="#253743" />
+                        <GradientStop Offset="1" Color="#41333B" />
+                    </LinearGradientBrush>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="WindowEdgeBrush">#1C000000</SolidColorBrush>
+                    <SolidColorBrush x:Key="WorkspaceBrush">#9AFFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="CanvasBrush">#F5F7F9</SolidColorBrush>
+                    <SolidColorBrush x:Key="CardBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="PanelBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="SideBrush">#ECF2F6</SolidColorBrush>
+                    <SolidColorBrush x:Key="LineBrush">#DDE4E9</SolidColorBrush>
+                    <SolidColorBrush x:Key="TextBrush">#182631</SolidColorBrush>
+                    <SolidColorBrush x:Key="SecondaryBrush">#384D59</SolidColorBrush>
+                    <SolidColorBrush x:Key="MutedBrush">#596D78</SolidColorBrush>
+                    <SolidColorBrush x:Key="HoverBrush">#DBE7EB</SolidColorBrush>
+                    <SolidColorBrush x:Key="SelectedBrush">#CDE6E8</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentBrush">#096B77</SolidColorBrush>
+                    <SolidColorBrush x:Key="InputBrush">#F3F6F8</SolidColorBrush>
+                    <SolidColorBrush x:Key="OutlineBrush">#CCD7DE</SolidColorBrush>
+                    <SolidColorBrush x:Key="SearchBrush">#BFFFFFFF</SolidColorBrush>
+                    <LinearGradientBrush x:Key="HeaderBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Offset="0" Color="#EFF0F5" />
+                        <GradientStop Offset="0.3" Color="#C9EDE4" />
+                        <GradientStop Offset="0.62" Color="#DBEFF3" />
+                        <GradientStop Offset="1" Color="#FAE9E7" />
+                    </LinearGradientBrush>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
             <ResourceDictionary x:Key="EnglishStrings">
                 <ResourceDictionary.MergedDictionaries>
                     <ResourceInclude Source="avares://VoxlClient/Styles/Strings.en.axaml" />
@@ -29,6 +79,30 @@
         </ResourceDictionary>
     </Application.Resources>
     <Application.Styles>
-        <Fluent2Theme />
+        <Fluent2Theme>
+            <Fluent2Theme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#096B77" />
+                <ColorPaletteResources x:Key="Dark" Accent="#65D1C6" />
+            </Fluent2Theme.Palettes>
+        </Fluent2Theme>
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource CardBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="16,5" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{TemplateBinding Background}" />
+            <Setter Property="Foreground" Value="{TemplateBinding Foreground}" />
+        </Style>
+        <Style Selector="Button.primary:pointerover">
+            <Setter Property="Opacity" Value="0.88" />
+        </Style>
+        <Style Selector="Button.primary:pressed">
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
     </Application.Styles>
 </Application>

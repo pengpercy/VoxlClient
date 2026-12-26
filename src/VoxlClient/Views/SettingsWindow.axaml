@@ -1,0 +1,152 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        xmlns:vm="using:VoxlClient.ViewModels"
+        x:Class="VoxlClient.Views.SettingsWindow" x:DataType="vm:MainWindowViewModel"
+        Title="{DynamicResource Str_Settings}" Icon="avares://VoxlClient/Assets/app_icon.png"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="44"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
+        Width="530" Height="664" MinWidth="470" MinHeight="360"
+        Background="{DynamicResource CanvasBrush}" WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ControlTheme x:Key="SettingCheck" TargetType="CheckBox">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Background="Transparent">
+                        <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <Border Grid.Column="1" Width="16" Height="16" VerticalAlignment="Center"
+                                x:Name="Indicator" BorderThickness="1" CornerRadius="4">
+                            <Path x:Name="Tick" Data="{StaticResource IconCheck}" Stretch="Uniform"
+                                  Width="10" Height="8" StrokeThickness="1.8" StrokeLineCap="Round"
+                                  StrokeJoin="Round" Stroke="{DynamicResource CardBrush}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Border#Indicator">
+                <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+            </Style>
+            <Style Selector="^ /template/ Path#Tick">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#Indicator, ^:focus-visible /template/ Border#Indicator">
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#Indicator">
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            </Style>
+            <Style Selector="^:checked /template/ Path#Tick">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^:pressed /template/ Border#Indicator">
+                <Setter Property="Opacity" Value="0.75" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.5" />
+            </Style>
+        </ControlTheme>
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,12,0,6" />
+        </Style>
+        <Style Selector="Border.group">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="16,6" />
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="Theme" Value="{StaticResource SettingCheck}" />
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="10,0,30,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+        </Style>
+        <Style Selector="ComboBox /template/ Border#PART_Border">
+            <Setter Property="Background" Value="{TemplateBinding Background}" />
+            <Setter Property="BorderBrush" Value="{TemplateBinding BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="ComboBox:pointerover, ComboBox:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </Window.Styles>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Height="44" Background="{DynamicResource CanvasBrush}"
+                chrome:WindowDecorationProperties.ElementRole="TitleBar">
+            <TextBlock Text="{DynamicResource Str_Settings}" FontSize="14" FontWeight="SemiBold"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" />
+        </Border>
+        <ScrollViewer>
+            <StackPanel Margin="24,8,24,24">
+                <TextBlock Classes="section" Text="{DynamicResource Str_Appearance}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,190" Height="46">
+                            <TextBlock Text="{DynamicResource Str_InterfaceLanguage}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding Settings.Language, Mode=TwoWay}">
+                                <ComboBoxItem Content="{DynamicResource Str_System}" />
+                                <ComboBoxItem Content="简体中文" />
+                                <ComboBoxItem Content="English" />
+                            </ComboBox>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,190" Height="46">
+                            <TextBlock Text="{DynamicResource Str_Theme}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding Settings.Theme, Mode=TwoWay}">
+                                <ComboBoxItem Content="{DynamicResource Str_System}" />
+                                <ComboBoxItem Content="{DynamicResource Str_Light}" />
+                                <ComboBoxItem Content="{DynamicResource Str_Dark}" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="section" Text="{DynamicResource Str_Sessions}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <CheckBox Content="{DynamicResource Str_StartFullscreen}" IsChecked="{Binding Settings.StartFullscreen, Mode=TwoWay}" />
+                        <CheckBox Content="{DynamicResource Str_PinToolbar}" IsChecked="{Binding Settings.PinToolbar, Mode=TwoWay}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="section" Text="{DynamicResource Str_NewDefaults}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <CheckBox Content="{DynamicResource Str_AutoResize}" IsChecked="{Binding Settings.AutoResize, Mode=TwoWay}" />
+                        <CheckBox Content="{DynamicResource Str_AutoReconnect}" IsChecked="{Binding Settings.Reconnect, Mode=TwoWay}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="section" Text="{DynamicResource Str_Updates}" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <CheckBox Content="{DynamicResource Str_StartupCheck}" IsChecked="{Binding Settings.CheckOnStartup, Mode=TwoWay}" />
+                        <CheckBox Content="{DynamicResource Str_UpdateAutoInstall}" IsChecked="{Binding Settings.AutoInstallUpdates, Mode=TwoWay}" IsVisible="{Binding CanAutoInstall}" IsEnabled="{Binding Settings.CheckOnStartup}" />
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                            <TextBlock Text="{Binding Version}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+                            <Button Grid.Column="1" Classes="primary" Content="{DynamicResource Str_CheckForUpdates}" Command="{Binding CheckForUpdatesCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

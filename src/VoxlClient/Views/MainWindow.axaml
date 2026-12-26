@@ -8,23 +8,23 @@
         x:DataType="vm:MainWindowViewModel"
         Title="VoxlClient"
         Icon="avares://VoxlClient/Assets/app_icon.png"
-        Width="1320" Height="820"
+        Width="1165" Height="815" WindowStartupLocation="CenterScreen"
         MinWidth="880" MinHeight="560"
         ExtendClientAreaToDecorationsHint="True"
         WindowDecorations="Full"
         ExtendClientAreaTitleBarHeightHint="48"
         chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton"
         UseLayoutRounding="True"
-        Background="#222222">
+        Background="{DynamicResource CanvasBrush}">
 
     <Window.Resources>
         <!-- Native macOS Dark TextBox ControlTheme (eliminates Fluent bottom underline & vertical misalignment) -->
         <ControlTheme x:Key="MacTextBoxTheme" TargetType="TextBox">
-            <Setter Property="Background" Value="#343434" />
-            <Setter Property="Foreground" Value="#F2F2F7" />
-            <Setter Property="CaretBrush" Value="#F2F2F7" />
-            <Setter Property="SelectionBrush" Value="#4D0A84FF" />
-            <Setter Property="BorderBrush" Value="#4C4C4E" />
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -45,7 +45,7 @@
                             <Grid Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
                                 <TextBlock x:Name="PART_Watermark"
                                            Text="{TemplateBinding PlaceholderText}"
-                                           Foreground="#8E8E93"
+                                           Foreground="{DynamicResource MutedBrush}"
                                            FontSize="{TemplateBinding FontSize}"
                                            VerticalAlignment="Center"
                                            IsHitTestVisible="False"
@@ -71,15 +71,17 @@
                         </Border>
                         <Border x:Name="PART_FocusRing"
                                 CornerRadius="{TemplateBinding CornerRadius}"
-                                BorderBrush="#0A84FF"
+                                BorderBrush="{DynamicResource AccentBrush}"
                                 BorderThickness="2"
-                                IsHitTestVisible="False"
-                                IsVisible="False" />
+                                IsHitTestVisible="False" />
                     </Panel>
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
-                <Setter Property="BorderBrush" Value="#636366" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_FocusRing">
+                <Setter Property="IsVisible" Value="False" />
             </Style>
             <Style Selector="^:focus /template/ Border#PART_FocusRing">
                 <Setter Property="IsVisible" Value="True" />
@@ -88,11 +90,11 @@
 
         <!-- Native macOS Sidebar SearchBox ControlTheme (icon + text inside one unified pill) -->
         <ControlTheme x:Key="MacSearchBoxTheme" TargetType="TextBox">
-            <Setter Property="Background" Value="#26FFFFFF" />
-            <Setter Property="Foreground" Value="#F2F2F7" />
-            <Setter Property="CaretBrush" Value="#F2F2F7" />
-            <Setter Property="SelectionBrush" Value="#4D0A84FF" />
-            <Setter Property="BorderBrush" Value="#22FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource SearchBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -113,7 +115,7 @@
                             <Grid ColumnDefinitions="Auto,*" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
                                 <Path Grid.Column="0"
                                       Data="{StaticResource IconSearch}"
-                                      Stroke="#A1A1A6"
+                                      Stroke="{DynamicResource MutedBrush}"
                                       StrokeThickness="1.4"
                                       StrokeLineCap="Round"
                                       StrokeJoin="Round"
@@ -125,7 +127,7 @@
                                 <Grid Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock x:Name="PART_Watermark"
                                                Text="{TemplateBinding PlaceholderText}"
-                                               Foreground="#A1A1A6"
+                                               Foreground="{DynamicResource MutedBrush}"
                                                FontSize="{TemplateBinding FontSize}"
                                                VerticalAlignment="Center"
                                                IsHitTestVisible="False"
@@ -150,27 +152,28 @@
                         </Border>
                         <Border x:Name="PART_FocusRing"
                                 CornerRadius="{TemplateBinding CornerRadius}"
-                                BorderBrush="#0A84FF"
+                                BorderBrush="{DynamicResource AccentBrush}"
                                 BorderThickness="2"
-                                IsHitTestVisible="False"
-                                IsVisible="False" />
+                                IsHitTestVisible="False" />
                     </Panel>
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:pointerover /template/ Border#PART_BorderElement">
-                <Setter Property="BorderBrush" Value="#3AFFFFFF" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SearchBrush}" />
             </Style>
             <Style Selector="^:focus /template/ Border#PART_BorderElement">
-                <Setter Property="Background" Value="#30FFFFFF" />
+                <Setter Property="Background" Value="{DynamicResource SearchBrush}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_FocusRing">
+                <Setter Property="IsVisible" Value="False" />
             </Style>
             <Style Selector="^:focus /template/ Border#PART_FocusRing">
                 <Setter Property="IsVisible" Value="True" />
             </Style>
         </ControlTheme>
 
-        <!-- Native macOS Dark CheckBox ControlTheme (#0A84FF blue checked state) -->
         <ControlTheme x:Key="MacCheckBoxTheme" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#E5E5E7" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="MinHeight" Value="22" />
             <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -181,21 +184,18 @@
                         <Border x:Name="CheckBoxFace"
                                 Width="15" Height="15"
                                 CornerRadius="3.5"
-                                Background="#48484A"
-                                BorderBrush="#636366"
                                 BorderThickness="1"
                                 VerticalAlignment="Center">
                             <Path x:Name="CheckMark"
                                   Data="{StaticResource IconCheck}"
-                                  Stroke="#FFFFFF"
+                                  Stroke="{DynamicResource CardBrush}"
                                   StrokeThickness="1.8"
                                   StrokeLineCap="Round"
                                   StrokeJoin="Round"
                                   Width="9" Height="9"
                                   Stretch="Uniform"
                                   HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"
-                                  IsVisible="False" />
+                                  VerticalAlignment="Center" />
                         </Border>
                         <ContentPresenter Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -203,12 +203,19 @@
                     </StackPanel>
                 </ControlTemplate>
             </Setter>
+            <Style Selector="^ /template/ Border#CheckBoxFace">
+                <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+            </Style>
+            <Style Selector="^ /template/ Path#CheckMark">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
             <Style Selector="^:pointerover /template/ Border#CheckBoxFace">
-                <Setter Property="BorderBrush" Value="#8E8E93" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
             </Style>
             <Style Selector="^:checked /template/ Border#CheckBoxFace">
-                <Setter Property="Background" Value="#0A84FF" />
-                <Setter Property="BorderBrush" Value="#0A84FF" />
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Style>
             <Style Selector="^:checked /template/ Path#CheckMark">
                 <Setter Property="IsVisible" Value="True" />
@@ -217,6 +224,24 @@
     </Window.Resources>
 
     <Window.Styles>
+        <Style Selector="Window.rightLayout Border#Workspace">
+            <Setter Property="Background" Value="{DynamicResource WorkspaceBrush}" />
+            <Setter Property="CornerRadius" Value="12,0,0,0" />
+            <Setter Property="BorderThickness" Value="1,1,0,0" />
+        </Style>
+        <Style Selector="StackPanel#SideNav">
+            <Setter Property="Margin" Value="10,4,10,12" />
+        </Style>
+        <Style Selector="Button.settings">
+            <Setter Property="Margin" Value="10,8,10,14" />
+        </Style>
+        <Style Selector="Button.MacTool:disabled Path">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="Button.MacNav:pointerover /template/ Border">
+            <Setter Property="Background" Value="#14808080" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
         <!-- Apply macOS ControlThemes globally inside MainWindow -->
         <Style Selector="TextBox">
             <Setter Property="Theme" Value="{StaticResource MacTextBoxTheme}" />
@@ -232,7 +257,7 @@
 
         <!-- Crisp PostDesk-style vector icon paths sized to match Windows App -->
         <Style Selector="Path.glyph">
-            <Setter Property="Stroke" Value="#C4C4C6" />
+            <Setter Property="Stroke" Value="{DynamicResource SecondaryBrush}" />
             <Setter Property="StrokeThickness" Value="1.5" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
@@ -243,7 +268,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Path.navGlyph">
-            <Setter Property="Stroke" Value="#32ADE6" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
             <Setter Property="StrokeThickness" Value="1.5" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
@@ -254,7 +279,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Path.hudGlyph">
-            <Setter Property="Stroke" Value="#E5E5E7" />
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
             <Setter Property="StrokeThickness" Value="1.4" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
@@ -268,7 +293,7 @@
         <!-- macOS Sidebar Nav Row (calm, no hover box — active state driven purely by sliding NavActivePill) -->
         <Style Selector="Button.MacNav">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#E5E5E7" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="10,0" />
@@ -290,8 +315,19 @@
                 </ControlTemplate>
             </Setter>
         </Style>
+        <Style Selector="Window.rightLayout Button.MacNav">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Window.rightLayout Button.settings">
+            <Setter Property="Padding" Value="8,0" />
+        </Style>
+        <Style Selector="Window.compactRail Button.MacNav TextBlock">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="Button.MacNav.Active">
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="FontWeight" Value="Medium" />
         </Style>
 
@@ -317,7 +353,7 @@
 
         <!-- Group Collapse Chevron (smooth 0deg <-> -90deg rotation) -->
         <Style Selector="Path.groupChevron">
-            <Setter Property="Stroke" Value="#98989D" />
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
             <Setter Property="StrokeThickness" Value="1.6" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
@@ -339,8 +375,8 @@
 
         <!-- Compact refined macOS ContextMenu matching Windows App screenshot -->
         <Style Selector="ContextMenu">
-            <Setter Property="Background" Value="#EC343436" />
-            <Setter Property="BorderBrush" Value="#525254" />
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="4" />
@@ -348,16 +384,16 @@
         </Style>
         <Style Selector="ContextMenu MenuItem">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#F2F2F7" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="CornerRadius" Value="5" />
         </Style>
         <Style Selector="ContextMenu MenuItem:pointerover /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background" Value="#0A84FF" />
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
         </Style>
         <Style Selector="ContextMenu Separator">
-            <Setter Property="Background" Value="#4E4E50" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
             <Setter Property="Height" Value="1" />
             <Setter Property="Margin" Value="8,3" />
         </Style>
@@ -365,7 +401,7 @@
         <!-- Monochrome macOS Toolbar Icon Button -->
         <Style Selector="Button.MacTool">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#C4C4C6" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="28" />
@@ -375,66 +411,54 @@
             <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style Selector="Button.MacTool:pointerover">
-            <Setter Property="Background" Value="#353537" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
         <Style Selector="Button.MacTool.Active">
-            <Setter Property="Background" Value="#3B3B3D" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
 
         <!-- macOS Segmented Tab Button inside Modal -->
         <Style Selector="Button.MacSeg">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#D1D1D6" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="18,4" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontSize" Value="12" />
         </Style>
         <Style Selector="Button.MacSeg.Active">
-            <Setter Property="Background" Value="#636366" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource OutlineBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="FontWeight" Value="Medium" />
         </Style>
 
         <!-- macOS Modal Action Buttons -->
         <Style Selector="Button.MacCancel">
-            <Setter Property="Background" Value="#4A4A4C" />
-            <Setter Property="Foreground" Value="#EBEBEB" />
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Padding" Value="18,5" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontSize" Value="13" />
         </Style>
         <Style Selector="Button.MacCancel:pointerover">
-            <Setter Property="Background" Value="#5A5A5C" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
 
-        <Style Selector="Button.MacPrimary">
-            <Setter Property="Background" Value="#0A84FF" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="18,5" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Medium" />
-        </Style>
-        <Style Selector="Button.MacPrimary:pointerover">
-            <Setter Property="Background" Value="#2196FF" />
-        </Style>
 
         <!-- Full-bleed Windows App Device Thumbnail Card (blue hover ring + 3 circular hover action icons) -->
         <Style Selector="Border.WinAppCard">
-            <Setter Property="Background" Value="#2E2E30" />
+            <Setter Property="Background" Value="{DynamicResource CardBrush}" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style Selector="Border.WinAppCard Border.CardRing">
-            <Setter Property="BorderBrush" Value="#1EFFFFFF" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
         </Style>
         <Style Selector="Border.WinAppCard:pointerover Border.CardRing">
-            <Setter Property="BorderBrush" Value="#0A84FF" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             <Setter Property="BorderThickness" Value="2" />
         </Style>
         <Style Selector="Border.WinAppCard StackPanel.CardHoverActions">
@@ -468,30 +492,39 @@
             <Setter Property="Background" Value="#EE4C4C4E" />
         </Style>
 
-        <!-- Floating Session HUD Action -->
-        <Style Selector="Button.HudBtn">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#E5E5E7" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="Button.HudBtn:pointerover">
-            <Setter Property="Background" Value="#3A3A3C" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-        </Style>
-        <Style Selector="Button.HudBtn.Pinned">
-            <Setter Property="Background" Value="#330A84FF" />
-        </Style>
-        <Style Selector="Button.HudBtn.Pinned Path.hudGlyph">
-            <Setter Property="Stroke" Value="#0A84FF" />
-        </Style>
     </Window.Styles>
 
     <Grid>
+        <Border IsVisible="{Binding #TopBar.IsVisible}" Height="230" VerticalAlignment="Top"
+                Background="{DynamicResource HeaderBrush}" IsHitTestVisible="False">
+            <Border.OpacityMask>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Color="White" Offset="0.18" />
+                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                </LinearGradientBrush>
+            </Border.OpacityMask>
+        </Border>
+        <Border x:Name="TopBar" Height="36" VerticalAlignment="Top"
+                Background="Transparent" PointerPressed="OnTitleBarPointerPressed"
+                chrome:WindowDecorationProperties.ElementRole="TitleBar">
+            <Grid ColumnDefinitions="*,Auto,*">
+                <StackPanel Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center" Spacing="2">
+                    <Button Classes="MacTool" Command="{Binding ToggleSidebarCommand}" AutomationProperties.Name="{DynamicResource Str_ToggleSidebar}" chrome:WindowDecorationProperties.ElementRole="User">
+                        <Path Classes="glyph" Data="M1,2 H15 M1,7 H15 M1,12 H15" Width="12" Height="9" />
+                    </Button>
+                    <Button Classes="MacTool" Command="{Binding GoBackCommand}" ToolTip.Tip="{DynamicResource Str_GoBack}" chrome:WindowDecorationProperties.ElementRole="User">
+                        <Path Classes="glyph" Data="M7,1 L1,7 L7,13 M1,7 H15" Width="12" Height="10" />
+                    </Button>
+                    <Image Source="avares://VoxlClient/Assets/app_icon.png" Width="18" Height="18" Margin="4,0,5,0" />
+                    <TextBlock Text="VoxlClient" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                </StackPanel>
+                <TextBox x:Name="TopSearch" Grid.Column="1" Width="240" Height="24" MinHeight="24" VerticalAlignment="Center"
+                         Theme="{StaticResource MacSearchBoxTheme}" Text="{Binding SearchQuery}"
+                         PlaceholderText="{DynamicResource Str_Search}" chrome:WindowDecorationProperties.ElementRole="User" />
+            </Grid>
+        </Border>
         <!-- ================= MAIN DASHBOARD (Windows App macOS Style) ================= -->
-        <Grid x:Name="DashboardGrid" Background="#222222">
+        <Grid x:Name="DashboardGrid" Background="{DynamicResource CanvasBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="212" MinWidth="160" MaxWidth="400" />
                 <ColumnDefinition Width="*" />
@@ -501,20 +534,20 @@
             <Border x:Name="SidebarHost"
                     Grid.Column="0"
                     HorizontalAlignment="Stretch"
-                    Background="#3A3A3C"
-                    BorderBrush="#1A1A1A"
+                    Background="{DynamicResource SideBrush}"
+                    BorderBrush="{DynamicResource LineBrush}"
                     BorderThickness="0,0,1,0">
-                <Grid RowDefinitions="48,*" Background="Transparent" PointerPressed="OnSidebarPointerPressed">
+                <Grid RowDefinitions="Auto,*,Auto" Background="Transparent" PointerPressed="OnSidebarPointerPressed">
                     <!-- Sidebar Top Titlebar Area (empty drag track — stationary toggle floats above both columns) -->
-                    <Border Grid.Row="0"
+                    <Border x:Name="SidebarTitle" Grid.Row="0" Height="48"
                             Background="Transparent"
                             PointerPressed="OnTitleBarPointerPressed"
                             chrome:WindowDecorationProperties.ElementRole="TitleBar" />
 
                     <!-- Sidebar Search + Navigation with sliding active pill -->
-                    <StackPanel Grid.Row="1" Margin="10,4,10,12" Spacing="12">
+                    <StackPanel x:Name="SideNav" Grid.Row="1" Spacing="12">
                         <!-- Top Search Input inside Sidebar (unified full-width macOS search pill) -->
-                        <TextBox Theme="{StaticResource MacSearchBoxTheme}"
+                        <TextBox x:Name="SideSearch" Theme="{StaticResource MacSearchBoxTheme}"
                                  Text="{Binding SearchQuery}"
                                  PlaceholderText="{DynamicResource Str_Search}"
                                  HorizontalAlignment="Stretch" />
@@ -524,24 +557,24 @@
                             <Border x:Name="NavActivePill"
                                     Height="32"
                                     CornerRadius="6"
-                                    Background="#36FFFFFF"
+                                    Background="{DynamicResource SelectedBrush}"
                                     VerticalAlignment="Top"
                                     HorizontalAlignment="Stretch"
                                     IsHitTestVisible="False" />
                             <StackPanel Spacing="3">
-                                <Button Classes="MacNav" Classes.Active="{Binding IsFavoritesNav}" Command="{Binding SelectNavCommand}" CommandParameter="favorites">
+                                <Button Classes="MacNav" Classes.Active="{Binding IsFavoritesNav}" Command="{Binding SelectNavCommand}" CommandParameter="favorites" AutomationProperties.Name="{DynamicResource Str_Favorites}">
                                     <StackPanel Orientation="Horizontal" Spacing="9">
                                         <Path Classes="navGlyph" Data="{StaticResource IconStar}" />
                                         <TextBlock Text="{DynamicResource Str_Favorites}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="MacNav" Classes.Active="{Binding IsDevicesNav}" Command="{Binding SelectNavCommand}" CommandParameter="devices">
+                                <Button Classes="MacNav" Classes.Active="{Binding IsDevicesNav}" Command="{Binding SelectNavCommand}" CommandParameter="devices" AutomationProperties.Name="{DynamicResource Str_Devices}">
                                     <StackPanel Orientation="Horizontal" Spacing="9">
                                         <Path Classes="navGlyph" Data="{StaticResource IconMonitor}" />
                                         <TextBlock Text="{DynamicResource Str_Devices}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="MacNav" Classes.Active="{Binding IsRecentNav}" Command="{Binding SelectNavCommand}" CommandParameter="recent">
+                                <Button Classes="MacNav" Classes.Active="{Binding IsRecentNav}" Command="{Binding SelectNavCommand}" CommandParameter="recent" AutomationProperties.Name="{DynamicResource Str_Recent}">
                                     <StackPanel Orientation="Horizontal" Spacing="9">
                                         <Path Classes="navGlyph" Data="{StaticResource IconHistory}" />
                                         <TextBlock Text="{DynamicResource Str_Recent}" VerticalAlignment="Center" />
@@ -550,15 +583,22 @@
                             </StackPanel>
                         </Panel>
                     </StackPanel>
+                    <Button x:Name="SettingsButton" Grid.Row="2" Classes="MacNav settings"
+                            Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="{DynamicResource Str_Settings}">
+                        <StackPanel Orientation="Horizontal" Spacing="9">
+                            <Path Classes="glyph" Width="16" Height="16" Data="M10,2 L14,2 L15,5 L17,6 L20,5 L22,9 L20,11 L20,13 L22,15 L20,19 L17,18 L15,19 L14,22 L10,22 L9,19 L7,18 L4,19 L2,15 L4,13 L4,11 L2,9 L4,5 L7,6 L9,5 Z M16,12 A4,4 0 1 1 8,12 A4,4 0 1 1 16,12 Z" />
+                            <TextBlock Text="{DynamicResource Str_Settings}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 
-            <!-- Right Main Area (#222222) -->
+            <Border x:Name="Workspace" Grid.Column="1" BorderBrush="{DynamicResource LineBrush}" IsHitTestVisible="False" />
             <Grid Grid.Column="1" RowDefinitions="48,*">
                 <!-- Unified Neutral macOS Toolbar (#262626, draggable TitleBar) -->
-                <Border Grid.Row="0"
-                        Background="#262626"
-                        BorderBrush="#181818"
+                <Border x:Name="PageToolbar" Grid.Row="0"
+                        Background="Transparent"
+                        BorderBrush="{DynamicResource LineBrush}"
                         BorderThickness="0,0,0,1"
                         Padding="16,0"
                         PointerPressed="OnTitleBarPointerPressed"
@@ -569,23 +609,24 @@
                                    Text="{Binding PageHeading}"
                                    FontSize="14"
                                    FontWeight="SemiBold"
-                                   Foreground="#EBEBEB"
+                                   Foreground="{DynamicResource TextBrush}"
                                    VerticalAlignment="Center"
                                    IsHitTestVisible="False" />
 
-                        <!-- Right Monochrome Icon Buttons (reserves right clearance on Windows / Linux right-side buttons) -->
-                        <StackPanel x:Name="ToolbarRightActions" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" chrome:WindowDecorationProperties.ElementRole="User">
+                        <!-- Device actions -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" chrome:WindowDecorationProperties.ElementRole="User">
                             <Button Classes="MacTool" Classes.Active="{Binding IsGridView}" Command="{Binding SetGridViewCommand}" ToolTip.Tip="{DynamicResource Str_GridView}">
                                 <Path Classes="glyph" Data="{StaticResource IconGrid}" />
                             </Button>
                             <Button Classes="MacTool" Classes.Active="{Binding IsListView}" Command="{Binding SetListViewCommand}" ToolTip.Tip="{DynamicResource Str_ListView}">
-                                <Path Classes="glyph" Data="{StaticResource IconList}" />
+                                <Path Data="{StaticResource IconList}" Fill="{DynamicResource SecondaryBrush}"
+                                      Width="16" Height="14" Stretch="Uniform" />
                             </Button>
                             <Button Classes="MacTool" Command="{Binding ToggleSortOrderCommand}" ToolTip.Tip="{DynamicResource Str_SortByName}">
                                 <Path Classes="glyph" Data="{StaticResource IconSort}" />
                             </Button>
                             <Button Classes="MacTool" Command="{Binding OpenAddDeviceDialogCommand}" ToolTip.Tip="{DynamicResource Str_AddDevice}">
-                                <Path Classes="glyph" Data="{StaticResource IconAdd}" Stroke="#EBEBEB" />
+                                <Path Classes="glyph" Data="{StaticResource IconAdd}" Stroke="{DynamicResource TextBrush}" />
                             </Button>
                             <Button Classes="MacTool" Command="{Binding RefreshDevicesCommand}" ToolTip.Tip="{DynamicResource Str_Refresh}">
                                 <Path Classes="glyph" Data="{StaticResource IconRefresh}" />
@@ -595,14 +636,14 @@
                 </Border>
 
                 <!-- Devices Canvas -->
-                <Grid Grid.Row="1" Background="#222222">
+                <Grid Grid.Row="1" Background="Transparent">
                     <ScrollViewer Padding="20,14" IsVisible="{Binding HasVisibleHosts}">
                         <StackPanel Spacing="12">
                             <!-- Collapsible Section Header (vertically centered animated chevron, hand cursor only) -->
                             <Button Classes="GroupHeaderBtn" Command="{Binding ToggleGroupExpandedCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <Path Classes="groupChevron" Classes.expanded="{Binding IsGroupExpanded}" Data="{StaticResource IconDown}" />
-                                    <TextBlock Text="{Binding GroupHeading}" FontSize="15" FontWeight="Bold" Foreground="#E5E5E7" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding GroupHeading}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -735,10 +776,10 @@
                                                             <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
                                                         </Border>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="#F2F2F7" />
-                                                            <TextBlock Text="{Binding Address}" FontSize="12" Foreground="#98989D" />
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                                                            <TextBlock Text="{Binding Address}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
                                                         </StackPanel>
-                                                        <TextBlock Grid.Column="2" Text="{Binding LastConnectedText}" FontSize="11" Foreground="#8E8E93" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding LastConnectedText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -751,10 +792,10 @@
 
                     <!-- Empty State -->
                     <StackPanel IsVisible="{Binding !HasVisibleHosts}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="360">
-                        <TextBlock Text="{DynamicResource Str_EmptyTitle}" FontSize="16" FontWeight="SemiBold" Foreground="#E5E5E7" HorizontalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Str_EmptyTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" />
                         <TextBlock Text="{DynamicResource Str_EmptyDesc}"
-                                   FontSize="13" Foreground="#98989D" TextAlignment="Center" TextWrapping="Wrap" />
-                        <Button Classes="MacPrimary" Content="{DynamicResource Str_AddDevice}" Command="{Binding OpenAddDeviceDialogCommand}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                   FontSize="13" Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                        <Button Classes="primary" Content="{DynamicResource Str_AddDevice}" Command="{Binding OpenAddDeviceDialogCommand}" HorizontalAlignment="Center" Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -794,8 +835,8 @@
                 Background="#99000000">
             <Border x:Name="DeviceDialogCard"
                     Width="480"
-                    Background="#282828"
-                    BorderBrush="#454545"
+                    Background="{DynamicResource PanelBrush}"
+                    BorderBrush="{DynamicResource OutlineBrush}"
                     BorderThickness="1"
                     CornerRadius="12"
                     HorizontalAlignment="Center"
@@ -803,16 +844,16 @@
                     RenderTransformOrigin="50%,50%"
                     Padding="22,18">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="{Binding DeviceDialogTitle}" FontSize="14" FontWeight="Bold" Foreground="#EBEBEB" />
+                    <TextBlock Text="{Binding DeviceDialogTitle}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
 
                     <!-- Top Primary Fields (Formal labels & placeholders) -->
                     <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="10">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_HostAddress}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_HostAddress}" FontSize="13" Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         <TextBox Grid.Row="0" Grid.Column="1"
                                  Text="{Binding EditAddress}"
                                  PlaceholderText="{DynamicResource Str_HostAddressPlaceholder}" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Str_Password}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Str_Password}" FontSize="13" Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         <TextBox Grid.Row="1" Grid.Column="1"
                                  Text="{Binding EditPassword}"
                                  PasswordChar="●"
@@ -821,8 +862,8 @@
 
                     <!-- Segmented Tabs overlapping Bordered Group Box -->
                     <Grid Margin="0,4,0,0">
-                        <Border Background="#2C2C2C"
-                                BorderBrush="#3F3F3F"
+                        <Border Background="{DynamicResource CardBrush}"
+                                BorderBrush="{DynamicResource InputBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
                                 Margin="0,13,0,0"
@@ -832,18 +873,18 @@
                                 <!-- Tab 0: General -->
                                 <StackPanel IsVisible="{Binding IsGeneralTab}" Spacing="12">
                                     <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_FriendlyName}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Str_FriendlyName}" FontSize="13" Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         <TextBox Grid.Row="0" Grid.Column="1"
                                                  Text="{Binding EditName}"
                                                  PlaceholderText="{DynamicResource Str_Optional}" />
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Str_Username}" FontSize="13" Foreground="#D4D4D4" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Str_Username}" FontSize="13" Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         <TextBox Grid.Row="1" Grid.Column="1"
                                                  Text="{Binding EditUsername}"
                                                  PlaceholderText="{DynamicResource Str_Optional}" />
                                     </Grid>
 
-                                    <Border Height="1" Background="#3D3D3F" Margin="0,4" />
+                                    <Border Height="1" Background="{DynamicResource InputBrush}" Margin="0,4" />
 
                                     <StackPanel Margin="98,0,0,0" Spacing="8">
                                         <CheckBox Content="{DynamicResource Str_AutoReconnect}" IsChecked="{Binding EditAutoReconnect}" />
@@ -856,22 +897,22 @@
                                 <StackPanel IsVisible="{Binding IsDisplayTab}" Spacing="12" Margin="12,8">
                                     <CheckBox Content="{DynamicResource Str_AutoResize}" IsChecked="{Binding EditAutoResize}" />
                                     <TextBlock Text="{DynamicResource Str_DisplayTip}"
-                                               FontSize="12" Foreground="#98989D" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                               FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 </StackPanel>
 
                                 <!-- Tab 2: Connection -->
                                 <StackPanel IsVisible="{Binding IsConnectionTab}" Spacing="10" Margin="12,8">
-                                    <TextBlock Text="{DynamicResource Str_ProtocolAutoDetect}" FontSize="13" FontWeight="SemiBold" Foreground="#E5E5E7" />
+                                    <TextBlock Text="{DynamicResource Str_ProtocolAutoDetect}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
                                     <TextBlock Text="{DynamicResource Str_ProtocolAutoDetectDesc}"
-                                               FontSize="12" Foreground="#98989D" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding DecoderBackendLine}" FontSize="12" Foreground="#32ADE6" Margin="0,4,0,0" />
+                                               FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding DecoderBackendLine}" FontSize="12" Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
                         <!-- Centered Segmented Control Pill -->
-                        <Border Background="#38383A"
-                                BorderBrush="#4A4A4C"
+                        <Border Background="{DynamicResource InputBrush}"
+                                BorderBrush="{DynamicResource SelectedBrush}"
                                 BorderThickness="1"
                                 CornerRadius="6"
                                 Padding="1"
@@ -893,7 +934,7 @@
                     <!-- Right-aligned macOS Dialog Buttons -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
                         <Button Classes="MacCancel" Content="{DynamicResource Str_Cancel}" Command="{Binding CloseDeviceDialogCommand}" />
-                        <Button Classes="MacPrimary" Content="{Binding DeviceDialogConfirmLabel}" Command="{Binding SaveDeviceCommand}" />
+                        <Button Classes="primary" Content="{Binding DeviceDialogConfirmLabel}" Command="{Binding SaveDeviceCommand}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

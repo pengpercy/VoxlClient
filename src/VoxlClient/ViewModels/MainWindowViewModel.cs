@@ -5,6 +5,9 @@ using VoxlClient.Core.Protocol;
 using VoxlClient.Core.Storage;
 using VoxlClient.Core.Video;
 using VoxlClient.Helpers;
+using VoxlClient.Services;
+using Avalonia;
+using Avalonia.Styling;
 
 namespace VoxlClient.ViewModels;
 
@@ -12,6 +15,12 @@ public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly UiLocalization _loc;
     private readonly HostStore _hostStore = new();
+
+    public UpdateSettingsService Preferences { get; } = new();
+    public UpdateSettings Settings => Preferences.Settings;
+    public bool CanAutoInstall => !OperatingSystem.IsLinux() || UpdateApplier.IsLinuxAppImage;
+    public string Version => "VoxlClient " + AppVersionProvider.GetCurrentVersion();
+    private readonly Stack<string> _history = new();
 
     public UiLocalization Localization => _loc;
     private readonly List<HostItemViewModel> _allHosts = [];
@@ -115,7 +124,25 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _loc = localization ?? new UiLocalization();
         _loc.Changed += OnLanguageChanged;
+        ApplyAppearance();
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Settings.Language) or nameof(Settings.Theme))
+                ApplyAppearance();
+        };
         LoadHosts();
+    }
+
+    private void ApplyAppearance()
+    {
+        _loc.Apply(Settings.Language switch { 1 => true, 2 => false, _ => UiLocalization.DetectSystemIsChinese() });
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = Settings.Theme switch
+            {
+                1 => ThemeVariant.Light,
+                2 => ThemeVariant.Dark,
+                _ => ThemeVariant.Default
+            };
     }
 
     partial void OnActiveNavChanged(string value)
@@ -163,8 +190,10 @@ public partial class MainWindowViewModel : ViewModelBase
             h.RefreshLocalizedText();
     }
 
+    public event Action? SettingsRequested;
+
     [RelayCommand]
-    private void ToggleLanguage() => _loc.Toggle();
+    private void OpenSettings() => SettingsRequested?.Invoke();
 
     private void LoadHosts()
     {
@@ -217,7 +246,23 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void SelectNav(string nav) => ActiveNav = nav;
+    private void SelectNav(string nav)
+    {
+        if (ActiveNav == nav) return;
+        _history.Push(ActiveNav);
+        ActiveNav = nav;
+        GoBackCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanGoBack => _history.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private void GoBack()
+    {
+        if (_history.TryPop(out var previous))
+            ActiveNav = previous;
+        GoBackCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand]
     private void ToggleSidebar() => IsSidebarVisible = !IsSidebarVisible;
@@ -264,8 +309,8 @@ public partial class MainWindowViewModel : ViewModelBase
         EditName = "";
         EditUsername = "";
         EditPassword = "";
-        EditAutoResize = true;
-        EditAutoReconnect = true;
+        EditAutoResize = Settings.AutoResize;
+        EditAutoReconnect = Settings.Reconnect;
         EditIgnoreTlsErrors = true;
         EditIsFavorite = false;
         DialogError = null;

@@ -88,4 +88,21 @@
     <x:String x:Key="Str_FilesDownloading">正在下载 {0}…</x:String>
     <x:String x:Key="Str_FilesDownloaded">已下载 {0}</x:String>
     <x:String x:Key="Str_FilesDisabled">当前服务端未开启文件传输</x:String>
+    <x:String x:Key="Str_Settings">设置</x:String>
+    <x:String x:Key="Str_Appearance">外观</x:String>
+    <x:String x:Key="Str_InterfaceLanguage">界面语言</x:String>
+    <x:String x:Key="Str_Theme">主题</x:String>
+    <x:String x:Key="Str_System">跟随系统</x:String>
+    <x:String x:Key="Str_Light">浅色</x:String>
+    <x:String x:Key="Str_Dark">深色</x:String>
+    <x:String x:Key="Str_Sessions">远程会话</x:String>
+    <x:String x:Key="Str_StartFullscreen">连接时全屏显示</x:String>
+    <x:String x:Key="Str_PinToolbar">默认固定悬浮工具栏</x:String>
+    <x:String x:Key="Str_NewDefaults">新设备默认设置</x:String>
+    <x:String x:Key="Str_Updates">软件更新</x:String>
+    <x:String x:Key="Str_StartupCheck">启动时检查更新</x:String>
+    <x:String x:Key="Str_GoBack">后退</x:String>
+    <x:String x:Key="Str_Close">关闭</x:String>
+    <x:String x:Key="Str_Minimize">最小化</x:String>
+    <x:String x:Key="Str_Maximize">最大化</x:String>
 </ResourceDictionary>

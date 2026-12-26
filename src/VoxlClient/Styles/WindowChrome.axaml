@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:chrome="using:Avalonia.Controls.Chrome">
-    <!-- Linux 自绘标题栏圆形按钮（对齐 PostDesk WindowChrome.axaml，适配 48px 顶栏） -->
+    <!-- Linux 自绘标题栏圆形按钮（对齐 PostDesk WindowChrome.axaml） -->
     <ControlTheme x:Key="LinuxCaptionButton" TargetType="Button">
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="24" />
@@ -9,7 +9,7 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="#343436" />
+        <Setter Property="Background" Value="{DynamicResource InputBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -48,17 +48,17 @@
                                        Height="{TemplateBinding TitleBarHeight}" IsVisible="{TemplateBinding HasTitleBar}"
                                        LastChildFill="False">
                                 <Button x:Name="PART_CloseButton" Classes="linuxCaption"
-                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="关闭"
+                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="{DynamicResource Str_Close}"
                                         chrome:WindowDecorationProperties.ElementRole="CloseButton">
                                     <Path Data="M 1.5,1.5 L 8.5,8.5 M 8.5,1.5 L 1.5,8.5" />
                                 </Button>
                                 <Button x:Name="PART_MinimizeButton" Classes="linuxCaption"
-                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="最小化"
+                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="{DynamicResource Str_Minimize}"
                                         chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
                                     <Path Data="M 1.5,5.25 L 8.5,5.25" />
                                 </Button>
                                 <Button x:Name="PART_MaximizeButton" Classes="linuxCaption"
-                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="最大化"
+                                        Theme="{StaticResource LinuxCaptionButton}" ToolTip.Tip="{DynamicResource Str_Maximize}"
                                         IsVisible="{Binding $parent[Window].CanMaximize, FallbackValue=True}"
                                         chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
                                     <Path x:Name="MaximizeGlyph"
@@ -79,7 +79,7 @@
             <Setter Property="Width" Value="10" />
             <Setter Property="Height" Value="10" />
             <Setter Property="Stretch" Value="None" />
-            <Setter Property="Stroke" Value="#E5E5E7" />
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
             <Setter Property="StrokeThickness" Value="1.3" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
@@ -102,10 +102,10 @@
             <Setter Property="Margin" Value="0,0,7,0" />
         </Style>
         <Style Selector="^ /template/ Button.linuxCaption:pointerover">
-            <Setter Property="Background" Value="#48484A" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
         <Style Selector="^ /template/ Button.linuxCaption:pressed">
-            <Setter Property="Background" Value="#5A5A5C" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
         <Style Selector="^ /template/ Button#PART_CloseButton:pointerover">
             <Setter Property="Background" Value="#D93829" />
@@ -150,6 +150,10 @@
                 <ControlTemplate x:DataType="Window">
                     <Panel>
                         <Border Name="PART_TransparencyFallback" IsHitTestVisible="False" />
+                        <Border x:Name="PART_LinuxWindowShadow"
+                                Background="{DynamicResource CanvasBrush}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                IsHitTestVisible="False" />
                         <Border x:Name="PART_LinuxWindowFrame"
                                 Background="{TemplateBinding Background}"
                                 CornerRadius="{TemplateBinding CornerRadius}"
@@ -168,16 +172,33 @@
                         </Border>
                         <Border x:Name="PART_LinuxWindowOutline"
                                 BorderThickness="1"
-                                BorderBrush="#404042"
+                                BorderBrush="{DynamicResource WindowEdgeBrush}"
                                 CornerRadius="{TemplateBinding CornerRadius}"
-                                IsHitTestVisible="False"
-                                IsVisible="False" />
+                                IsHitTestVisible="False" />
                     </Panel>
                 </ControlTemplate>
             </Setter>
         </Style>
+        <Style Selector="Window /template/ Border#PART_LinuxWindowShadow,
+                         Window /template/ Border#PART_LinuxWindowOutline">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Window.linuxRounded /template/ Border#PART_LinuxWindowShadow">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Margin" Value="12,8,12,16" />
+            <Setter Property="BoxShadow" Value="0 4 14 0 #4D000000, 0 1 3 0 #26000000" />
+        </Style>
+        <Style Selector="Window.linuxRounded.linuxInactive /template/ Border#PART_LinuxWindowShadow">
+            <Setter Property="BoxShadow" Value="0 3 10 0 #2E000000, 0 1 2 0 #1A000000" />
+        </Style>
+        <Style Selector="Window.linuxRounded /template/ Border#PART_LinuxWindowFrame">
+            <Setter Property="Margin" Value="12,8,12,16" />
+        </Style>
         <Style Selector="Window.linuxCsd /template/ Border#PART_LinuxWindowOutline">
             <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Window.linuxRounded /template/ Border#PART_LinuxWindowOutline">
+            <Setter Property="Margin" Value="12,8,12,16" />
         </Style>
         <Style Selector="Window.linuxCsd:maximized /template/ Border#PART_LinuxWindowOutline,
                          Window.linuxCsd:fullscreen /template/ Border#PART_LinuxWindowOutline">
@@ -196,10 +217,10 @@
                          chrome|WindowDrawnDecorations /template/ Button#PART_CloseButton">
             <Setter Property="Width" Value="46" />
             <Setter Property="MinWidth" Value="46" />
-            <Setter Property="Height" Value="48" />
+            <Setter Property="Height" Value="NaN" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0" />
             <Setter Property="CornerRadius" Value="0" />
@@ -212,11 +233,11 @@
                     <Border x:Name="VxCaptionBg" Background="{TemplateBinding Background}">
                         <Panel Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Path x:Name="VxWinMaxIcon" Width="10" Height="10" Stretch="None" Fill="Transparent"
-                                  Stroke="#E5E5E7" StrokeThickness="1.05"
+                                  Stroke="{DynamicResource TextBrush}" StrokeThickness="1.05"
                                   StrokeLineCap="Round" StrokeJoin="Round"
                                   Data="M 1.8,0.5 H 8.2 A 1.3,1.3 0 0 1 9.5,1.8 V 8.2 A 1.3,1.3 0 0 1 8.2,9.5 H 1.8 A 1.3,1.3 0 0 1 0.5,8.2 V 1.8 A 1.3,1.3 0 0 1 1.8,0.5 Z" />
                             <Path x:Name="VxWinRestoreIcon" Width="10" Height="10" Stretch="None" Fill="Transparent"
-                                  Stroke="#E5E5E7" StrokeThickness="1.05"
+                                  Stroke="{DynamicResource TextBrush}" StrokeThickness="1.05"
                                   StrokeLineCap="Round" StrokeJoin="Round"
                                   Data="M 1.7,2.5 H 6.3 A 1.2,1.2 0 0 1 7.5,3.7 V 8.3 A 1.2,1.2 0 0 1 6.3,9.5 H 1.7 A 1.2,1.2 0 0 1 0.5,8.3 V 3.7 A 1.2,1.2 0 0 1 1.7,2.5 Z M 2.5,1.7 A 1.2,1.2 0 0 1 3.7,0.5 H 8.1 A 1.4,1.4 0 0 1 9.5,1.9 V 6.3 A 1.2,1.2 0 0 1 8.3,7.5" />
                         </Panel>
