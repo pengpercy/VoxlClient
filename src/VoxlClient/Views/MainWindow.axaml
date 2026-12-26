@@ -379,23 +379,42 @@
             <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="4" />
+            <Setter Property="Padding" Value="1,2" />
             <Setter Property="MinWidth" Value="116" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}"
+                                        KeyboardNavigation.TabNavigation="Continue"
+                                        Margin="0" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
         </Style>
         <Style Selector="ContextMenu MenuItem">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="ContextMenu MenuItem /template/ Border#PART_LayoutRoot">
+            <Setter Property="Margin" Value="0" />
             <Setter Property="CornerRadius" Value="5" />
         </Style>
         <Style Selector="ContextMenu MenuItem:pointerover /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
         </Style>
         <Style Selector="ContextMenu Separator">
             <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
             <Setter Property="Height" Value="1" />
-            <Setter Property="Margin" Value="8,3" />
+            <Setter Property="Margin" Value="6,3" />
         </Style>
 
         <!-- Monochrome macOS Toolbar Icon Button -->
@@ -557,7 +576,7 @@
                             <Border x:Name="NavActivePill"
                                     Height="32"
                                     CornerRadius="6"
-                                    Background="{DynamicResource SelectedBrush}"
+                                    Background="{DynamicResource HoverBrush}"
                                     VerticalAlignment="Top"
                                     HorizontalAlignment="Stretch"
                                     IsHitTestVisible="False" />

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.11 - 2026-12-26
+
+### 中文
+- 主窗口侧边栏选中高亮与右键菜单悬停高亮改为柔和淡蓝灰/灰色（`HoverBrush`），不再使用绿色主题色。
+- 优化右键菜单自定义模板，收紧高亮区域左右外边距至 `1px`，并保持文字内边距舒适。
+
+### English
+- Changed sidebar active navigation and context menu hover highlights to neutral light blue-gray/gray (`HoverBrush`) instead of the green accent.
+- Added a minimal custom `ContextMenu` template to tighten horizontal outer margin around hover highlights to `1px` while preserving comfortable text padding.
+
 ## 0.1.10 - 2026-12-26
 
 ### 中文
