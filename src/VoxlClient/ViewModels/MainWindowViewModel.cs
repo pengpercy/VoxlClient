@@ -6,8 +6,6 @@ using VoxlClient.Core.Storage;
 using VoxlClient.Core.Video;
 using VoxlClient.Helpers;
 using VoxlClient.Services;
-using Avalonia;
-using Avalonia.Styling;
 
 namespace VoxlClient.ViewModels;
 
@@ -111,7 +109,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _ => _loc.Text("SavedDevices", "保存的设备")
     };
 
-    public string DecoderBackendLine => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{NativeH264DecoderFactory.DescribeBackend()}";
+    public string DecoderBackendLine => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{(_loc.IsChinese ? "" : " ")}{NativeH264DecoderFactory.DescribeBackend()}";
 
     public event Action<bool>? SidebarVisibilityChanged;
     public event Action<int>? ActiveNavIndexChanged;
@@ -136,13 +134,6 @@ public partial class MainWindowViewModel : ViewModelBase
     private void ApplyAppearance()
     {
         _loc.Apply(Settings.Language switch { 1 => true, 2 => false, _ => UiLocalization.DetectSystemIsChinese() });
-        if (Application.Current is { } app)
-            app.RequestedThemeVariant = Settings.Theme switch
-            {
-                1 => ThemeVariant.Light,
-                2 => ThemeVariant.Dark,
-                _ => ThemeVariant.Default
-            };
     }
 
     partial void OnActiveNavChanged(string value)

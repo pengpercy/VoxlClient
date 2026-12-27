@@ -13,7 +13,6 @@
         <TreatAsLocalProperty>PublishAot;DisableAOT</TreatAsLocalProperty>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <ApplicationManifest>app.manifest</ApplicationManifest>
-        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <ApplicationIcon Condition="Exists('Assets/app_ico.ico')">Assets/app_ico.ico</ApplicationIcon>
         <Version>0.1.12</Version>
         <InformationalVersion>$(Version)</InformationalVersion>
@@ -42,7 +41,7 @@
         <DefineConstants>$(DefineConstants);MACOS</DefineConstants>
     </PropertyGroup>
 
-    <!-- Debug配置：禁用AOT以保留XAML预览器与完整调试体验 -->
+    <!-- Debug配置：禁用AOT以保留完整调试体验 -->
     <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
         <PublishAot>false</PublishAot>
         <DebuggerSupport>true</DebuggerSupport>
@@ -55,8 +54,6 @@
         <TrimMode>full</TrimMode>
         <UseAppHost>true</UseAppHost>
         <IsAotCompatible>true</IsAotCompatible>
-        <AvaloniaEnableILVerify>true</AvaloniaEnableILVerify>
-        <AvaloniaSkipUnknownCLRInstrumentation>true</AvaloniaSkipUnknownCLRInstrumentation>
         <IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
         <IlcOptimizationPreference>Size</IlcOptimizationPreference>
         <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
@@ -78,13 +75,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <TrimmerRootDescriptor Include="Roots.xml" />
         <!-- macOS 禁用 Network.framework（.NET 11.0 存在 SafeDeleteNwContext 空指针 SIGABRT，见 dotnet/runtime#136439、#139655，修复排期 .NET 12.0），回退至稳定的 SecureTransport（TLS 1.2） -->
         <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="false" />
     </ItemGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="Assets\app_icon.png" />
         <Content Include="..\..\build\resources\app\*.lproj\**" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
             <Link>%(RecursiveDir)%(Filename)%(Extension)</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -93,10 +88,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.2.0" />
-        <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
-        <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.0" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+        <PackageReference Include="AwAUI.Desktop.App" Version="0.3.27" />
+        <EmbeddedResource Include="Assets/app_icon.png" />
+        <EmbeddedResource Include="Styles/*.txt" WithCulture="false" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     </ItemGroup>
 
@@ -104,7 +98,4 @@
         <ProjectReference Include="..\VoxlClient.Core\VoxlClient.Core.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-        <TrimmerRootAssembly Include="Avalonia.Themes.Fluent2" />
-    </ItemGroup>
 </Project>

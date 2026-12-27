@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VoxlClient.Core.Protocol;
@@ -66,8 +65,8 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
 
         _loc.Changed += OnLanguageChanged;
 
-        Session.StatusChanged += s => Dispatcher.UIThread.Post(() => Status = s);
-        Session.ConnectionStateChanged += connected => Dispatcher.UIThread.Post(() =>
+        Session.StatusChanged += s => App.Post(() => Status = s);
+        Session.ConnectionStateChanged += connected => App.Post(() =>
         {
             IsConnected = connected;
             if (!connected)
@@ -76,7 +75,7 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
                 Displays.Clear();
             }
         });
-        Session.HelloReceived += hello => Dispatcher.UIThread.Post(() =>
+        Session.HelloReceived += hello => App.Post(() =>
         {
             var osLabel = string.IsNullOrEmpty(hello.Os) ? "linux" : hello.Os;
             if (!string.Equals(_host.LastRemoteOs, osLabel, StringComparison.OrdinalIgnoreCase))
@@ -98,12 +97,12 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
                 HasMultipleDisplays = false;
             }
         });
-        Session.ClipboardTextReceived += text => Dispatcher.UIThread.Post(() =>
+        Session.ClipboardTextReceived += text => App.Post(() =>
         {
             _lastRemoteClipboard = text;
             RemoteClipboardArrived?.Invoke(text);
         });
-        Session.StatsUpdated += stats => Dispatcher.UIThread.Post(() =>
+        Session.StatsUpdated += stats => App.Post(() =>
         {
             var bitrate = stats.Kbps >= 1000 ? $"{stats.Kbps / 1000.0:0.0} Mbps" : $"{stats.Kbps:0} kbps";
             TelemetryText = $"{stats.Fps:0.0} FPS · {bitrate} · {stats.DecodeMs:0.1} ms";

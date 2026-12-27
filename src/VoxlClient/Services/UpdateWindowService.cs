@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using VoxlClient.Helpers;
 using VoxlClient.Views;
 
@@ -9,7 +8,7 @@ namespace VoxlClient.Services;
 /// </summary>
 public static class UpdateWindowService
 {
-    private static UpdateWindow? _currentWindow;
+    private static Window? _currentWindow;
     private static bool _isPreparingInBackground;
 
     public static bool ActivateExisting()
@@ -29,7 +28,7 @@ public static class UpdateWindowService
         if (ActivateExisting()) return;
 
         var viewModel = new UpdateViewModel(settingsService, loc);
-        Show(viewModel, owner);
+        Show(viewModel, owner, loc);
         _ = viewModel.CheckAsync();
     }
 
@@ -56,7 +55,7 @@ public static class UpdateWindowService
         {
             if (_currentWindow is not null) return;
             viewModel.ShowAvailable(release);
-            Show(viewModel, owner);
+            Show(viewModel, owner, loc);
             return;
         }
 
@@ -71,14 +70,17 @@ public static class UpdateWindowService
         }
 
         if (_currentWindow is not null) return;
-        Show(viewModel, owner);
+        Show(viewModel, owner, loc);
     }
 
-    private static void Show(UpdateViewModel viewModel, Window owner)
+    private static void Show(UpdateViewModel viewModel, Window owner, UiLocalization loc)
     {
-        var window = new UpdateWindow(viewModel);
+        var window = App.CreateWindow(viewModel.WindowTitle, 510, 410);
+        window.Content = new UpdatePage(viewModel, loc);
+        viewModel.CloseRequested += (_, _) => window.Close();
+        window.Closed += _ => viewModel.Cancel();
         _currentWindow = window;
-        window.Closed += (_, _) =>
+        window.Closed += _ =>
         {
             if (ReferenceEquals(_currentWindow, window))
                 _currentWindow = null;
@@ -90,7 +92,7 @@ public static class UpdateWindowService
         }
         else
         {
-            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            window.StartupLocation = WindowStartupLocation.CenterScreen;
             window.Show();
         }
     }

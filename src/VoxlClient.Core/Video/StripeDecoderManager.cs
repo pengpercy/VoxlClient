@@ -139,7 +139,7 @@ public sealed class StripeDecoderManager : IDisposable
     }
 
     /// <summary>
-    /// Copies the current BGRA32 framebuffer into the caller's destination buffer (e.g., Avalonia WriteableBitmap).
+    /// Copies the current BGRA32 framebuffer into the caller's destination buffer.
     /// </summary>
     public bool CopyFramebufferTo(IntPtr destAddress, int destStride, int destWidth, int destHeight)
     {

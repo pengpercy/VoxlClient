@@ -31,43 +31,18 @@
 
 ---
 
-## 产品简介
+## AwAUI 实验分支
 
-[tembo/voxl](https://github.com/tembo/voxl) 提供了极其流畅的低延迟 H.264 远程桌面串流体验，但原生仅面向浏览器访问。**VoxlClient** 基于 `.NET 11 + Avalonia 12 + NativeAOT` 打造，将其完整带入原生桌面端：
+本分支用 [AwAUI 0.3.27](https://github.com/AwAUI/AwAUI) 和 .NET 11 NativeAOT 重写桌面界面。顶部下载链接仍指向正式版。要试用本分支，请按下方「本地运行」从源码启动。两版使用相同的设备和设置目录，请先退出已运行的版本。
 
-- **无浏览器束缚**：完整捕获所有快捷键（`Cmd/Ctrl+W`、`Cmd/Ctrl+T`、`Esc`、`F11` 等），零浏览器引擎体积开销。
-- **全平台原生 H.264 多条带硬件解码**：直接调用系统底层解码管线，低延迟、低 CPU 占用。
-- **本地优先的多主机管理**：参考 macOS Windows App 的卡片式设备管理界面，自动缓存真实远程桌面缩略图，支持收藏、搜索与丝滑过渡动画。
-
----
-
-## 核心特性
-
-### 原生 H.264 多条带解码引擎
-- **macOS**：直接调用 Apple **VideoToolbox** 硬件解码（直出 `32BGRA`，零 CPU 色彩转换；启用 `Network.framework` 原生支持 TLS 1.3）。
-- **Windows**：原生 **Media Foundation** H.264 MFT 低延迟解码（兼容 Win7–Win11，可自动回退 FFmpeg）。
-- **Linux**：动态加载系统 `libavcodec`（零额外体积捆绑）。
-
-### 流畅的远程桌面交互
-- **免协议前缀自动探测**：添加主机时直接填写 `my-vps:6901`，无需输入 `http://` 或 `ws://`，连接时自动优先探测 `wss://`（TLS 1.3）并按需无缝回退到 `ws://`。
-- **自然比例远程光标**：双线性重采样并按显示器缩放比例自适应，解决高分屏光标偏大问题。
-- **完整键鼠、IME 与双向剪贴板**：X11 Keysym 映射（自动将 macOS `Command` 映射为 Linux `Control`）、中文输入法透传、粘贴前自动同步本地剪贴板。
-- **沉浸式全屏与自动隐藏工具栏**：打开设备默认进入全屏，顶部毛玻璃工具栏数秒后平滑上滑隐藏，鼠标移至顶部停顿自动滑出，支持点击图钉按钮固定显示；实时展示 FPS、码率与解码耗时。
-
-### 原生三端细节打磨
-- 支持 **简体中文 / English** 双语界面（自动跟随系统语言 + 一键切换），完整支持 macOS 原生顶部菜单栏双语实时刷新。
-- 深度适配三端窗口外观：macOS 原生侧边栏磨砂 + 居中交通灯、Windows 10/11 扩展标题栏与无白边缩放帧、Linux X11 CSD 自动识别左右窗口按钮布局与圆角。
-- 单实例启动防多开与全量裁剪 NativeAOT Release 产物。
-
----
+- 在设备卡片和列表间切换，搜索、收藏或编辑主机。断开会话时保存桌面缩略图。
+- 远程窗口支持全屏、动态分辨率、多显示器、自动隐藏工具栏、键鼠转发、文本剪贴板和文件传输。
+- 保留现有 WebSocket 协议和 H.264 多条带解码。macOS 使用 VideoToolbox，Windows 使用 Media Foundation，Linux 加载系统 FFmpeg。macOS 继续使用 SecureTransport，服务端需允许 TLS 1.2。
+- 设置中可切换中英文和深浅主题。各平台使用 AwAUI 默认窗口边框，原版自定义标题栏、磨砂效果和 macOS 菜单尚未移植。
 
 ## 支持平台
 
-| 平台 | 架构 / 兼容 | 发布格式 |
-| :--- | :--- | :--- |
-| **macOS** (12.0+) | `osx-arm64`, `osx-x64` | `.dmg`, `.zip` |
-| **Windows** (7 / 10 / 11) | `win-x64`, `win-arm64`, `win7-x64` | `.zip` |
-| **Linux** (glibc 2.31+) | `linux-x64`, `linux-arm64` | `.AppImage`, `.deb`, `.rpm` |
+本分支沿用 macOS、Windows 和 Linux 的构建配置。已在 macOS x64 上测试 NativeAOT 版和本地 H.264 会话，其他系统的运行表现和 Windows 7 兼容性仍待验证。
 
 ---
 

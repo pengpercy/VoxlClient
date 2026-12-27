@@ -1,29 +1,10 @@
 using System.Globalization;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VoxlClient.Helpers;
 using VoxlClient.Services;
 
 namespace VoxlClient.Views;
-
-public partial class UpdateWindow : Window
-{
-    public UpdateWindow() : this(new UpdateViewModel())
-    {
-    }
-
-    public UpdateWindow(UpdateViewModel viewModel)
-    {
-        InitializeComponent();
-        DataContext = viewModel;
-        viewModel.CloseRequested += (_, _) => Close();
-        Closed += (_, _) => viewModel.Cancel();
-        MacTitleBarInsets.AttachTrafficLightsCentering(this, titleBarHeight: 38);
-    }
-}
 
 public enum UpdateStage
 {
@@ -260,8 +241,7 @@ public partial class UpdateViewModel : ObservableObject
             return;
         }
 
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.Shutdown();
+        App.Desktop.Shutdown();
     }
 
     public void Cancel() => _cts?.Cancel();
@@ -295,10 +275,7 @@ public partial class UpdateViewModel : ObservableObject
     {
         if (_loc is not null)
             return _loc.Text(key, fallback);
-        if (Application.Current is not null &&
-            Application.Current.TryGetResource("Str_" + key, null, out var resource) &&
-            resource is string str)
-            return str;
+
         return fallback;
     }
 }

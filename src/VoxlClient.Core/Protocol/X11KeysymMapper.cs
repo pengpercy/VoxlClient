@@ -37,6 +37,38 @@ public static class X11KeysymMapper
     public const uint XK_Super_R = 0xffec;
     public const uint XK_ISO_Level3_Shift = 0xfe03;
 
+    public static string NormalizePhysicalKey(string key, string logicalKey)
+    {
+        // Some desktop backends supply only the logical DOM key.
+        if (key == "Unknown")
+        {
+            if (logicalKey.Length == 1 && char.IsAsciiDigit(logicalKey[0])) return "D" + logicalKey;
+            key = logicalKey switch
+            {
+                "Shift" => "ShiftLeft", "Control" => "ControlLeft", "Alt" => "AltLeft",
+                "Meta" => "MetaLeft", " " => "Space",
+                _ => logicalKey.Length == 1 ? logicalKey.ToUpperInvariant() : logicalKey
+            };
+        }
+        return key switch
+        {
+            "ShiftLeft" => "LeftShift", "ShiftRight" => "RightShift",
+            "ControlLeft" => "LeftCtrl", "ControlRight" => "RightCtrl",
+            "AltLeft" => "LeftAlt", "AltRight" => "RightAlt",
+            "MetaLeft" => "LeftMeta", "MetaRight" => "RightMeta",
+            "Backspace" => "Back", "ContextMenu" => "Apps", "NumpadEnter" => "Enter",
+            "Backquote" => "OemTilde", "Equal" => "OemPlus", "Minus" => "OemMinus",
+            "BracketLeft" => "OemOpenBrackets", "BracketRight" => "OemCloseBrackets",
+            "Backslash" => "OemPipe", "Quote" => "OemQuotes", "Slash" => "OemQuestion",
+            "Comma" or "Period" or "Semicolon" => "Oem" + key,
+            _ when key.StartsWith("Key") => key[3..],
+            _ when key.StartsWith("Digit") => "D" + key[5..],
+            _ when key.StartsWith("Arrow") => key[5..],
+            _ when key.StartsWith("Numpad") => key.Length == 7 ? "NumPad" + key[6..] : key[6..],
+            _ => key
+        };
+    }
+
     public static uint FromCodePoint(int codePoint)
     {
         if (codePoint == '\n' || codePoint == '\r')
@@ -96,7 +128,7 @@ public static class X11KeysymMapper
     }
 
     /// <summary>
-    /// Maps an Avalonia Key enum name + shift state to an X11 KeySym.
+    /// Maps a normalized key name + shift state to an X11 KeySym.
     /// </summary>
     public static uint FromKeyName(string keyName, bool shift, bool localIsMac, bool remoteIsMac)
     {

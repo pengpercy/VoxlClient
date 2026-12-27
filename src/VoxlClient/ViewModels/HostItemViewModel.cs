@@ -1,4 +1,5 @@
-using Avalonia.Media.Imaging;
+using AwAUI.Graphics;
+using AwAUI.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using VoxlClient.Core.Storage;
 using VoxlClient.Helpers;
@@ -86,9 +87,8 @@ public partial class HostItemViewModel : ViewModelBase
                 return;
             }
 
-            using var stream = File.OpenRead(ThumbnailPath);
             var old = Thumbnail;
-            Thumbnail = new Bitmap(stream);
+            Thumbnail = PngCodec.Load(ThumbnailPath);
             old?.Dispose();
         }
         catch

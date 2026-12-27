@@ -1,12 +1,11 @@
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
-using Avalonia.Threading;
 
 namespace VoxlClient.Services;
 
 /// <summary>
-/// Cross-platform single-instance guard (follows avalonia-12-desktop-chrome skill):
+/// Cross-platform single-instance guard:
 /// - Windows: named local Mutex.
 /// - macOS / Linux: exclusive kernel flock (FileShare.None) — never suffers from Linux named-Mutex bugs
 ///   or stale lock files after SIGKILL.
@@ -105,7 +104,7 @@ public sealed class SingleInstanceService : IDisposable
                 var read = await server.ReadAsync(buf, ct);
                 if (read > 0)
                 {
-                    Dispatcher.UIThread.Post(() =>
+                    App.Post(() =>
                     {
                         if (OperatingSystem.IsMacOS())
                             MacBringToFront();
