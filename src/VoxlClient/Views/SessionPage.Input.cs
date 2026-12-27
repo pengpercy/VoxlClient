@@ -7,6 +7,8 @@ internal sealed partial class SessionPage
 {
     private readonly Dictionary<string,uint> _held = [];
     private Bitmap? _cursor;
+    private byte[]? _cursorPixels;
+    private int _cursorW, _cursorH, _cursorHotX, _cursorHotY;
     private readonly Ref<Element> _pointer = new();
     private Point _mouse, _hot;
     private bool _inside, _cursorSet;
@@ -16,22 +18,38 @@ internal sealed partial class SessionPage
     {
         if (_closed.IsCancellationRequested) return;
         _cursorSet = true;
-        _cursor?.Dispose();
-        _cursor = null;
+        UpdateSystemCursor();
         int w = packet.Width, h = packet.Height;
+        if (_cursor != null && _cursorW == w && _cursorH == h &&
+            _cursorHotX == packet.HotX && _cursorHotY == packet.HotY &&
+            _cursorPixels != null && _cursorPixels.AsSpan().SequenceEqual(packet.RgbaPixels))
+        {
+            return;
+        }
+        var old = _cursor;
+        Bitmap? next = null;
         if (w > 0 && h > 0 && (long)w * h * 4 == packet.RgbaPixels.Length)
         {
-            _cursor = new Bitmap(new PixelSize(w,h));
+            next = new Bitmap(new PixelSize(w, h));
             for (int y = 0; y < h; y++)
             {
-                var row = _cursor.GetRow(y);
+                var row = next.GetRow(y);
                 packet.RgbaPixels.AsSpan(y * w * 4, w * 4).CopyTo(row);
                 for (int i = 0; i < row.Length; i += 4)
-                    for (int c = 0; c < 3; c++) row[i+c] = (byte)(row[i+c] * row[i+3] / 255);
+                    for (int c = 0; c < 3; c++) row[i + c] = (byte)(row[i + c] * row[i + 3] / 255);
             }
             _hot = new Point(packet.HotX, packet.HotY);
+            _cursorPixels = packet.RgbaPixels.ToArray();
+            _cursorW = w; _cursorH = h; _cursorHotX = packet.HotX; _cursorHotY = packet.HotY;
         }
+        else
+        {
+            _cursorPixels = null;
+            _cursorW = _cursorH = 0;
+        }
+        _cursor = next;
         Invalidate();
+        if (old != null) App.Post(old.Dispose);
     });
 
     private Node? CursorNode()
@@ -51,10 +69,25 @@ internal sealed partial class SessionPage
             _frame?.Width ?? w, _frame?.Height ?? h, w, h);
     }
 
+    private void UpdateSystemCursor()
+    {
+        var hide = _cursorSet && _inside && !_overBar && !_filesOpen && !_drag && window.IsActive;
+        Helpers.MacCursor.SetSystemCursorHidden(hide);
+        if (hide)
+            App.Post(() =>
+            {
+                if (_closed.IsCancellationRequested) return;
+                if (_cursorSet && _inside && !_overBar && !_filesOpen && !_drag && window.IsActive)
+                    Helpers.MacCursor.SetSystemCursorHidden(true);
+            });
+    }
+
     private void Move(PointerEvent e)
     {
         _mouse = e.Position;
         _inside = true;
+        if (!_drag) _overBar = false;
+        UpdateSystemCursor();
         Sensor(_mouse.Y <= 10);
         if (_cursor != null)
         {

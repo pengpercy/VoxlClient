@@ -1,5 +1,5 @@
 using AwAUI.Graphics;
-using AwAUI.Imaging;
+using AwAUI.UI;
 using CommunityToolkit.Mvvm.ComponentModel;
 using VoxlClient.Core.Storage;
 using VoxlClient.Helpers;
@@ -42,7 +42,7 @@ public partial class HostItemViewModel : ViewModelBase
     private DateTimeOffset? _lastConnectedAt;
 
     [ObservableProperty]
-    private Bitmap? _thumbnail;
+    private ImageSource? _thumbnail;
 
     public bool HasThumbnail => Thumbnail is not null;
 
@@ -82,14 +82,12 @@ public partial class HostItemViewModel : ViewModelBase
         {
             if (!File.Exists(ThumbnailPath))
             {
-                Thumbnail?.Dispose();
                 Thumbnail = null;
                 return;
             }
 
-            var old = Thumbnail;
-            Thumbnail = PngCodec.Load(ThumbnailPath);
-            old?.Dispose();
+            var bytes = File.ReadAllBytes(ThumbnailPath);
+            Thumbnail = bytes.Length > 0 ? ImageSource.FromBytes(bytes.AsSpan()) : null;
         }
         catch
         {
@@ -103,7 +101,7 @@ public partial class HostItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(LastConnectedText));
     }
 
-    partial void OnThumbnailChanged(Bitmap? value) => OnPropertyChanged(nameof(HasThumbnail));
+    partial void OnThumbnailChanged(ImageSource? value) => OnPropertyChanged(nameof(HasThumbnail));
     partial void OnIsFavoriteChanged(bool value) => OnPropertyChanged(nameof(FavoriteMenuLabel));
     partial void OnLastConnectedAtChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(LastConnectedText));
 

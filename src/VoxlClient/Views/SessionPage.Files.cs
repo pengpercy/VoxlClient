@@ -30,6 +30,7 @@ internal sealed partial class SessionPage
     {
         if (!_filesOpen && Session.Files == null) { Notify(T("FilesDisabled")); return; }
         _filesOpen = !_filesOpen;
+        UpdateSystemCursor();
         if (_filesOpen) _ = ListFiles(_directory);
         else HideLater();
         Invalidate();
@@ -52,23 +53,55 @@ internal sealed partial class SessionPage
 
     private Div FilesPanel()
     {
-        var list = Box("fill col scroll");
-        if (_entries.Count == 0) list.Children!.Add(Label(T("FilesEmpty"), "muted"));
+        Node IconBtn(AwAUI.Svg.SvgDocument glyph, string tip, Action action, string? label = null) =>
+            new AwAUI.Controls.ToolTip
+            {
+                Content = tip,
+                Children = [new AwAUI.UI.Button
+                {
+                    Class = label == null ? "fileIconBtn" : "fileIconBtn fileUploadBtn",
+                    AriaLabel = tip,
+                    Children = label == null ? [Icon(glyph, 14)] : [Icon(glyph, 14), new Text(label)],
+                    OnClick = e => { e.StopPropagation(); action(); }
+                }]
+            };
+
+        var header = Box("filesHeader row",
+            Box("row filesTitle fill", Icon(Icons.Folder, 16), Label(T("FilesPanelTitle"), "filesTitleText clip")),
+            Box("row filesActions",
+                IconBtn(Icons.Back, T("FilesUp"), () => _ = ListFiles(GetParentRemotePath(_directory))),
+                IconBtn(Icons.Refresh, T("Refresh"), () => _ = ListFiles(_directory)),
+                Session.Files?.Upload == true ? IconBtn(Icons.Upload, T("FilesUpload"), PickFiles, T("FilesUpload")) : null,
+                IconBtn(Icons.Close, T("Close"), ToggleFiles)));
+
+        var pathBar = Box("filesPath", Label("~/" + _directory, "clip"));
+
+        var list = Box("filesList col scroll");
         foreach (var entry in _entries)
         {
             var path = string.IsNullOrEmpty(_directory) ? entry.Name : _directory + "/" + entry.Name;
-            var row = Box("row", Label((entry.IsDir ? "▸ " : "") + entry.Name, "fill clip"),
-                Label(entry.DisplaySize, "muted"), Session.Files?.Download == true ?
-                Btn("↓", () => _ = Download(entry, path)) : null);
+            var glyph = entry.IsDir ? Icon(Icons.FilledFolder, 16) : Icon(Icons.File, 15);
+            var iconWrap = Box(entry.IsDir ? "fileGlyph dir" : "fileGlyph", glyph);
+            var row = Box("fileRow row",
+                iconWrap,
+                Label(entry.Name, "fileName fill clip"),
+                Label(entry.DisplaySize, "fileSize"),
+                Session.Files?.Download == true
+                    ? IconBtn(Icons.Download, T("FilesDownload"), () => _ = Download(entry, path))
+                    : null);
             row.OnDoubleClick = e => { _ = entry.IsDir ? ListFiles(path) : Download(entry, path); };
             list.Children!.Add(row);
         }
-        var panel = Box("floating panel col", Box("row", Label(T("FilesPanelTitle"), "heading fill"),
-            Btn("×", ToggleFiles)), Label("~/" + _directory, "clip"),
-            Box("row", Btn(T("FilesUp"), () => _ = ListFiles(GetParentRemotePath(_directory))),
-                Btn(T("Refresh"), () => _ = ListFiles(_directory)),
-                Session.Files?.Upload == true ? Btn(T("FilesUpload"), PickFiles) : null), list);
-        panel.Style = "right:12px;top:70px;bottom:16px;width:360px";
+
+        var body = _entries.Count == 0
+            ? Box("filesBody filesEmpty", Label(T("FilesEmpty"), "muted"))
+            : Box("filesBody", list);
+
+        var statusText = _transfer ?? T("FilesDropHint");
+        var footer = Box("filesFooter", Label(statusText, "clip"));
+
+        var panel = Box("floating filesDrawer col", header, pathBar, body, footer);
+        panel.OnPointerDown = e => e.StopPropagation();
         return panel;
     }
 

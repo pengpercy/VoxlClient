@@ -22,7 +22,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     private bool _drag;
     private float _left, _top;
     private Point _origin, _start;
-    private bool _overBar, _inSensor;
+    private bool _overBar, _overGrip, _inSensor;
     private int _revealId;
     private readonly Ref<Element> _bar = new();
     private int _hideId;
@@ -45,9 +45,12 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             try { await vm.StartAsync(); }
             catch (Exception ex) { vm.Status = ex.Message; }
         };
-        window.Deactivated += _ => { page.EndDrag(); page.Release(); };
+        window.Activated += _ => page.UpdateSystemCursor();
+        window.Deactivated += _ => { page.EndDrag(); page._overGrip = false; page._overBar = false; MacCursor.SetOpenHand(false); page.Release(); MacCursor.SetSystemCursorHidden(false); };
         window.Closed += async _ =>
         {
+            MacCursor.SetOpenHand(false);
+            MacCursor.SetSystemCursorHidden(false);
             page._closed.Cancel();
             vm.SaveThumbnail();
             page._frame?.Dispose();
@@ -72,6 +75,8 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
 
     protected override void OnUnmount()
     {
+        MacCursor.SetOpenHand(false);
+        MacCursor.SetSystemCursorHidden(false);
         EndDrag();
         Session.FrameReady -= FrameReady;
         Session.CursorReceived -= CursorReceived;
@@ -122,16 +127,48 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            int width = Math.Min(f.Width, 480), height = Math.Max(1, width * f.Height / f.Width);
-            using var small = new Bitmap(new PixelSize(width, height), f.Format);
-            for (int y = 0; y < height; y++)
+            var tmp = path + ".tmp";
+            int width = Math.Min(f.Width, 720), height = Math.Max(1, width * f.Height / f.Width);
+            if (width == f.Width && height == f.Height)
             {
-                var src = f.GetRow(y * f.Height / height);
-                var dst = small.GetRow(y);
-                for (int x = 0; x < width; x++)
-                    src.Slice(x * f.Width / width * 4, 4).CopyTo(dst[(x * 4)..]);
+                PngCodec.Save(f, tmp);
             }
-            PngCodec.Save(small, path);
+            else
+            {
+                using var small = new Bitmap(new PixelSize(width, height), f.Format);
+                for (int y = 0; y < height; y++)
+                {
+                    int sy0 = y * f.Height / height;
+                    int sy1 = Math.Max(sy0 + 1, (y + 1) * f.Height / height);
+                    var dst = small.GetRow(y);
+                    for (int x = 0; x < width; x++)
+                    {
+                        int sx0 = x * f.Width / width;
+                        int sx1 = Math.Max(sx0 + 1, (x + 1) * f.Width / width);
+                        int r = 0, g = 0, b = 0, a = 0, count = 0;
+                        for (int sy = sy0; sy < sy1; sy++)
+                        {
+                            var src = f.GetRow(sy);
+                            for (int sx = sx0; sx < sx1; sx++)
+                            {
+                                int i = sx * 4;
+                                b += src[i];
+                                g += src[i + 1];
+                                r += src[i + 2];
+                                a += src[i + 3];
+                                count++;
+                            }
+                        }
+                        int di = x * 4;
+                        dst[di] = (byte)(b / count);
+                        dst[di + 1] = (byte)(g / count);
+                        dst[di + 2] = (byte)(r / count);
+                        dst[di + 3] = (byte)(a / count);
+                    }
+                }
+                PngCodec.Save(small, tmp);
+            }
+            File.Move(tmp, path, overwrite: true);
             return true;
         }
         catch (Exception) { return false; }
@@ -139,6 +176,8 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
 
     private void OnFrame(UIHost host)
     {
+        if (_cursorSet && _inside && !_overBar && !_filesOpen && !_drag && window.IsActive)
+            MacCursor.SetSystemCursorHidden(true);
         if (_size != window.ClientSize)
         {
             Position(_left, _top);
@@ -166,6 +205,8 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         await Task.Delay(delay);
         if (id != _hideId || !IsMounted || vm.IsHudPinned || _drag || _overBar || _top > 0 || _filesOpen) return;
         _visible = false;
+        _overBar = false;
+        UpdateSystemCursor();
         Invalidate();
     }
 
@@ -207,6 +248,8 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         if (!_drag) return;
         _drag = false;
         MacCursor.Pop();
+        if (_overGrip) MacCursor.SetOpenHand(true);
+        UpdateSystemCursor();
         Invalidate();
         HideLater();
     }
@@ -230,9 +273,12 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         var displays = vm.HasMultipleDisplays ? Box("displayChoice", Select(vm.Displays.Select(d => d.Name).ToArray(),
             vm.SelectedDisplay == null ? 0 : vm.Displays.IndexOf(vm.SelectedDisplay), i => vm.SelectedDisplay = vm.Displays[i])) : null;
         if (displays != null) displays.OnPointerDown = e => e.StopPropagation();
+        var grip = Label("⠿", "grip");
+        grip.OnPointerEnter = _ => { _overGrip = true; if (!_drag) MacCursor.SetOpenHand(true); };
+        grip.OnPointerLeave = _ => { _overGrip = false; if (!_drag) MacCursor.SetOpenHand(false); };
         var bar = Box("bar" + (_top == 0 ? " docked" : "") +
             (!_visible && !vm.IsHudPinned && vm.IsConnected ? " hidden" : ""),
-            Label("⠿", "grip"), new AwAUI.Controls.ToolTip { Content = vm.HudPinTooltip, Children = [pin] },
+            grip, new AwAUI.Controls.ToolTip { Content = vm.HudPinTooltip, Children = [pin] },
             Command(Icons.Back, "Devices", ShowDevices), Box("divider"),
             Box(vm.IsConnected ? "dot online" : "dot"), Label(vm.SessionName, "sessionName clip"),
             Label(vm.TelemetryText, "stats"), displays, Command(Icons.Refresh, "Keyframe", RequestKeyframe, true),
@@ -240,12 +286,14 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Command(Icons.Fullscreen, "Fullscreen", Fullscreen), Command(Icons.Close, "Disconnect", window.Close));
         bar.Ref = _bar;
         bar.Style = FormattableString.Invariant($"left:calc(50% + {_left}px);top:{_top}px");
-        bar.OnPointerEnter = _ => { _overBar = true; ++_hideId; Sensor(false); };
-        bar.OnPointerLeave = _ => { _overBar = false; HideLater(); };
+        bar.OnPointerEnter = _ => { _overBar = true; UpdateSystemCursor(); ++_hideId; Sensor(false); };
+        bar.OnPointerLeave = _ => { _overBar = false; UpdateSystemCursor(); HideLater(); };
         bar.OnPointerDown = e =>
         {
             if (e.Button != PointerButtons.Left) return;
             _drag = true;
+            MacCursor.SetOpenHand(false);
+            UpdateSystemCursor();
             _origin = e.Position;
             _start = new Point(_left, _top);
             e.CurrentTarget?.SetPointerCapture(e.PointerId);
@@ -273,13 +321,13 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Class = "screen", Ref = _screen, TabIndex = 0,
             OnPointerDown = e => Pointer(e, true), OnPointerUp = e => Pointer(e, false),
             OnPointerMove = Move, OnWheel = Scroll, OnBlur = _ => Release(), OnPointerCancel = _ => Release(),
-            OnPointerLeave = _ => { Sensor(false); _inside = false; Invalidate(); },
+            OnPointerLeave = _ => { Sensor(false); _inside = false; UpdateSystemCursor(); Invalidate(); },
             OnKeyDown = KeyDown, OnKeyUp = KeyUp, OnCompositionEnd = e => TextInput(e.Data),
             Children = [_image == null ? null : new Image { Class = "screen", Style = "pointer-events:none",
                 Ref = _picture, Source = _image, Alt = vm.SessionName }]
         };
         if (_cursorSet) screen.Style = "cursor:none";
-        screen.OnPointerEnter = _ => { if (window.IsActive && !_filesOpen) _screen.Current?.Focus(); };
+        screen.OnPointerEnter = _ => { _inside = true; UpdateSystemCursor(); if (window.IsActive && !_filesOpen) _screen.Current?.Focus(); };
         var root = Box("root session", screen, CursorNode(), Toolbar(),
             !vm.IsConnected ? Label(vm.Status, "floating status") : null,
             _filesOpen ? FilesPanel() : null,

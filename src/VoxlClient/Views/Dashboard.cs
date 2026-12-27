@@ -92,20 +92,21 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
     private Div Navigation()
     {
         var compact = !Left && !vm.IsSidebarVisible;
-        Node Nav(SvgDocument icon, string key, Action action) => new AwAUI.UI.Button
+        Node Nav(SvgDocument icon, string key, Action action, bool accent = true, bool active = false) => new AwAUI.UI.Button
         {
-            Class = "nav row", AriaLabel = T(key), OnClick = _ => action(),
-            Children = [Icon(icon, 17), compact ? null : new Text(T(key))]
+            Class = (accent ? "nav row accentNav" : "nav row settingsNav") + (active ? " active" : ""),
+            AriaLabel = T(key), OnClick = _ => action(),
+            Children = [Icon(icon, accent ? 17 : 22), compact ? null : new Text(T(key))]
         };
         var pill = Box("pill");
         pill.Style = $"transform:translateY({(vm.IsFavoritesNav ? 0 : vm.IsDevicesNav ? 35 : 70)}px)";
         var nav = Box("navStack col", pill,
-            Nav(Icons.Star, "Favorites", () => vm.SelectNavCommand.Execute("favorites")),
-            Nav(Icons.Monitor, "Devices", () => vm.SelectNavCommand.Execute("devices")),
-            Nav(Icons.History, "Recent", () => vm.SelectNavCommand.Execute("recent")));
+            Nav(Icons.Star, "Favorites", () => vm.SelectNavCommand.Execute("favorites"), active: vm.IsFavoritesNav),
+            Nav(Icons.Monitor, "Devices", () => vm.SelectNavCommand.Execute("devices"), active: vm.IsDevicesNav),
+            Nav(Icons.History, "Recent", () => vm.SelectNavCommand.Execute("recent"), active: vm.IsRecentNav));
         var side = Box(compact ? "side col compact" : "side col",
             Left ? Region(Box("sideCaption"), "caption") : null,
-            Left ? Search() : null, nav, Box("fill"), Nav(Icons.Settings, "Settings", Settings));
+            Left ? Search() : null, nav, Box("fill"), Nav(Icons.Settings, "Settings", Settings, accent: false));
         if (Left) side.Style = FormattableString.Invariant($"width:{_width}px");
         var host = Box("sideHost" + (_resizing ? " sizing" : "") + (Left ? "" : " rail"), side);
         var width = vm.IsSidebarVisible ? _width : Left ? 0 : 44;
@@ -139,7 +140,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         return splitter;
     }
 
-    private Node Toggle() => Tool(Icons.Sidebar, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null));
+    private Node Toggle() => Tool(Icons.Sidebar, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null), iconSize: 21);
 
     private Div TopBar() => Region(Box("row topBar",
         Region(Box("row", Toggle(), Tool(Icons.Back, T("GoBack"), () => vm.GoBackCommand.Execute(null)),
@@ -226,8 +227,8 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
 
     private Div Card(HostItemViewModel host, bool grid)
     {
-        var image = host.Thumbnail is { } bitmap
-            ? new Image { Class = "preview", Source = ImageSource.FromBitmap(bitmap), Alt = host.Name } : null;
+        var image = host.Thumbnail is { } source
+            ? new Image { Class = "preview", Source = source, Alt = host.Name } : null;
         var card = grid ? Box("tile",
             image ?? (Node)Label(host.Address, "placeholder clip"), Box("shade"), Label(host.Name, "alias clip"),
             host.IsFavorite ? Box("badge", Icon(Icons.FilledStar, 15)) : null,

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 - 2026-12-28
+
+### 中文
+- 桌面端 UI 框架从 Avalonia 迁移至 **AwAUI 0.3.27**，保留现有协议、解码器、配置格式与全部中英文文案，macOS x64 NativeAOT 安装包体积缩小近一半。
+- 完整移植原版界面布局、动效、自定义标题栏（含 macOS 交通灯居中、Linux 窗口按钮位置自适应）、macOS 原生菜单栏、侧栏折叠/切换动画、336×206 设备卡片、窗口内设备编辑弹层及远程桌面悬浮工具栏。
+- 修复深色主题勾选标记与下拉框（`ComboBox`）主题色、左侧搜索框与弹层输入框焦点样式、侧栏图标尺寸/颜色/悬停高亮、图标居中对齐。
+- 远程文件抽屉改为原版圆角抽屉布局，关闭弹性回弹（`overscroll-behavior: none`）并为滚动条适配深浅主题配色。
+- 设备缩略图改用区域平均抗锯齿缩放（最高 `720px` 宽）与 `ImageSource.FromBytes` 内容哈希缓存，避免断开刷新时空白或锯齿。
+- macOS 原生光标适配（`MacCursor`）：补齐拖拽把手悬停张开手势与按下握紧拳头反馈，使用 `1×1` 透明 `NSCursor` 消除远程画面光标重影，并优化光标包更新避免切换闪烁。
+
+### English
+- Migrated the desktop UI framework from Avalonia to **AwAUI 0.3.27**, preserving existing protocol, decoders, config format, and bilingual localization while cutting macOS x64 NativeAOT package size nearly in half.
+- Ported the original layout, animations, custom window chrome (macOS traffic-light centering and Linux button-side detection), native macOS menu bar, sidebar transitions, 336×206 device cards, in-window device editor sheet, and floating remote HUD.
+- Polished dark-theme checkmark contrast, `ComboBox` accent/focus colors across portals, search/dialog input focus rings, sidebar icon sizing/colors/hover highlights, and toolbar icon alignment.
+- Redesigned the remote files drawer to match the original styling, disabled overscroll bounce (`overscroll-behavior: none`), and themed scrollbars to follow light/dark mode.
+- Upgraded device thumbnails to area-averaged downsampling (up to `720px` wide) with atomic writes and `ImageSource.FromBytes` content-hash caching.
+- Added macOS native cursor integration (`MacCursor`): open-hand hover and closed-hand drag cursors on the toolbar grip, a `1×1` transparent `NSCursor` to eliminate double cursors over the remote canvas, and deduplicated cursor packet updates to reduce flicker.
+
 ## 0.1.12 - 2026-12-26
 
 ### 中文

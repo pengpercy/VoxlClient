@@ -70,14 +70,14 @@ internal abstract partial class Page(UiLocalization language, params INotifyProp
         return Region(bar, "caption");
     }
 
-    protected static Node Tool(AwAUI.Svg.SvgDocument icon, string title, Action action, bool active = false) =>
+    protected static Node Tool(AwAUI.Svg.SvgDocument icon, string title, Action action, bool active = false, int iconSize = 18) =>
         new ToolTip
         {
             Content = title,
             Children = [new AwAUI.UI.Button
             {
                 Class = active ? "tool active" : "tool", AriaLabel = title,
-                Children = [Icon(icon, 18)], Attributes = { ["data-window-region"] = "client" },
+                Children = [Icon(icon, iconSize)], Attributes = { ["data-window-region"] = "client" },
                 OnClick = e => { e.StopPropagation(); action(); }
             }]
         };
