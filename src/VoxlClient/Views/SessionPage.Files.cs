@@ -4,16 +4,18 @@ namespace VoxlClient.Views;
 
 internal sealed partial class SessionPage
 {
-    private bool _filesOpen;
+    private bool _filesOpen, _dropping;
+    private double? _progress;
     private string _directory = "";
     private List<VoxlFileEntry> _entries = [];
     private string? _transfer;
     private int _notification, _listing;
 
-    private async void Notify(string message)
+    private async void Notify(string message, double? progress = null)
     {
         var id = ++_notification;
         _transfer = message;
+        _progress = progress;
         if (IsMounted) Invalidate();
         await Task.Delay(3200);
         if (!IsMounted || id != _notification) return;
@@ -29,6 +31,7 @@ internal sealed partial class SessionPage
         if (!_filesOpen && Session.Files == null) { Notify(T("FilesDisabled")); return; }
         _filesOpen = !_filesOpen;
         if (_filesOpen) _ = ListFiles(_directory);
+        else HideLater();
         Invalidate();
     }
 
@@ -82,12 +85,15 @@ internal sealed partial class SessionPage
     private void DragOver(DragEvent e)
     {
         if (Session.Files?.Upload != true || e.Data.Files.Count == 0) return;
+        if (!_dropping) { _dropping = true; Invalidate(); }
         e.Effect = DragDropEffects.Copy;
         e.PreventDefault();
     }
 
     private void Drop(DragEvent e)
     {
+        _dropping = false;
+        Invalidate();
         if (Session.Files is not { Upload:true } files || e.Data.Files.Count == 0) return;
         e.PreventDefault();
         _ = Upload(e.Data.Files, _filesOpen ? _directory : files.Dir, _filesOpen ? null : Map(e.Position));
@@ -128,7 +134,7 @@ internal sealed partial class SessionPage
             int percent = (int)(100d * p.Item1 / p.Item2);
             if (percent == last) return;
             last = percent;
-            Notify($"{message} {percent}%");
+            Notify($"{message} {percent}%", percent / 100d);
         });
     }
 

@@ -1,4 +1,5 @@
 using AwAUI.Graphics;
+using VoxlClient.Helpers;
 using AwAUI.Imaging;
 using VoxlClient.Core.Protocol;
 using VoxlClient.ViewModels;
@@ -19,14 +20,19 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     private Size _size;
     private bool _visible = true;
     private bool _drag;
-    private float _left = 12;
-    private float _offset;
+    private float _left, _top;
+    private Point _origin, _start;
+    private bool _overBar, _inSensor;
+    private int _revealId;
+    private readonly Ref<Element> _bar = new();
     private int _hideId;
     private VoxlSessionClient Session => vm.Session;
 
     public static Window Open(MainWindowViewModel dashboard, HostItemViewModel host, Window main)
     {
-        var window = App.CreateWindow(host.Name, 1200, 760);
+        var window = App.CreateWindow(host.Name, 1280, 800);
+        window.MinWidth = 640;
+        window.MinHeight = 420;
         var vm = new SessionWindowViewModel(host, dashboard.Localization, dashboard.SaveHostMetadata)
             { IsHudPinned = dashboard.Settings.PinToolbar };
         var page = new SessionPage(vm, window, main);
@@ -39,7 +45,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             try { await vm.StartAsync(); }
             catch (Exception ex) { vm.Status = ex.Message; }
         };
-        window.Deactivated += _ => page.Release();
+        window.Deactivated += _ => { page.EndDrag(); page.Release(); };
         window.Closed += async _ =>
         {
             page._closed.Cancel();
@@ -61,16 +67,18 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         vm.RemoteClipboardArrived += Copy;
         vm.LocalClipboardTextRequested += Read;
         vm.CaptureThumbnailRequested += Thumbnail;
-        HideLater();
+        HideLater(3000);
     }
 
     protected override void OnUnmount()
     {
+        EndDrag();
         Session.FrameReady -= FrameReady;
         Session.CursorReceived -= CursorReceived;
         Session.HelloReceived -= Hello;
         vm.RemoteClipboardArrived -= Copy;
         vm.LocalClipboardTextRequested -= Read;
+        vm.CaptureThumbnailRequested -= Thumbnail;
         if (window.Host is { } host) host.FrameCompleted -= OnFrame;
         base.OnUnmount();
     }
@@ -133,7 +141,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     {
         if (_size != window.ClientSize)
         {
-            _left = Math.Clamp(_left, 0, Math.Max(0, window.ClientSize.Width - 640));
+            Position(_left, _top);
             Resize();
             Invalidate();
         }
@@ -152,54 +160,109 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Session.SendResize(w, h);
     }
 
-    private async void HideLater()
+    private async void HideLater(int delay = 2500)
     {
         int id = ++_hideId;
-        await Task.Delay(1800);
-        if (id != _hideId || vm.IsHudPinned || _drag || !IsMounted) return;
+        await Task.Delay(delay);
+        if (id != _hideId || !IsMounted || vm.IsHudPinned || _drag || _overBar || _top > 0 || _filesOpen) return;
         _visible = false;
         Invalidate();
     }
 
-    private void Fullscreen() => window.WindowState = window.WindowState == WindowState.FullScreen
+    private async void Sensor(bool inside)
+    {
+        if (_inSensor == inside) return;
+        _inSensor = inside;
+        var id = ++_revealId;
+        if (!inside || _visible) return;
+        await Task.Delay(650);
+        if (id != _revealId || !IsMounted) return;
+        _visible = true;
+        Invalidate();
+        HideLater();
+    }
+
+    internal void Fullscreen() => window.WindowState = window.WindowState == WindowState.FullScreen
         ? WindowState.Normal : WindowState.FullScreen;
+    internal void ShowDevices() { vm.SaveThumbnail(); App.Restore(main); }
+    internal void RequestKeyframe() => Session.RequestKeyframe();
+    internal void PushClipboard() => vm.PushClipboardCommand.Execute(null);
+    internal void TogglePin()
+    {
+        vm.IsHudPinned = !vm.IsHudPinned;
+        _visible = true;
+        HideLater(2000);
+    }
+
+    private void Position(float x, float y)
+    {
+        var bounds = _bar.Current?.BoundingRect ?? default;
+        var limit = Math.Max(0, (window.ClientSize.Width - bounds.Width) / 2);
+        _left = Math.Clamp(x, -limit, limit);
+        _top = y <= 12 ? 0 : Math.Min(y, Math.Max(0, window.ClientSize.Height - bounds.Height));
+    }
+
+    private void EndDrag()
+    {
+        if (!_drag) return;
+        _drag = false;
+        MacCursor.Pop();
+        Invalidate();
+        HideLater();
+    }
 
     private Div Toolbar()
     {
-        var grip = Label("⠿", "nav");
-        grip.Style = _drag ? "cursor:grabbing" : "cursor:grab";
-        grip.OnPointerDown = e =>
+        Node Command(AwAUI.Svg.SvgDocument glyph, string key, Action action, bool connected = false) =>
+            new AwAUI.UI.Button
+            {
+                Class = key == "Disconnect" ? "hudCmd disconnect" : "hudCmd",
+                Children = [Icon(glyph, 14), new Text(T(key))],
+                Disabled = connected && !vm.IsConnected,
+                OnPointerDown = e => e.StopPropagation(),
+                OnClick = _ => action()
+            };
+        var pin = new AwAUI.UI.Button
         {
-            _drag = true;
-            _offset = e.Position.X - _left;
-            e.CurrentTarget?.SetPointerCapture(e.PointerId);
-            Invalidate();
+            Class = vm.IsHudPinned ? "hudCmd pin pinned" : "hudCmd pin", AriaLabel = vm.HudPinTooltip,
+            OnPointerDown = e => e.StopPropagation(), OnClick = _ => TogglePin(), Children = [Icon(Icons.Pin, 14)]
         };
-        grip.OnPointerMove = e =>
+        var displays = vm.HasMultipleDisplays ? Box("displayChoice", Select(vm.Displays.Select(d => d.Name).ToArray(),
+            vm.SelectedDisplay == null ? 0 : vm.Displays.IndexOf(vm.SelectedDisplay), i => vm.SelectedDisplay = vm.Displays[i])) : null;
+        if (displays != null) displays.OnPointerDown = e => e.StopPropagation();
+        var bar = Box("bar" + (_top == 0 ? " docked" : "") +
+            (!_visible && !vm.IsHudPinned && vm.IsConnected ? " hidden" : ""),
+            Label("⠿", "grip"), new AwAUI.Controls.ToolTip { Content = vm.HudPinTooltip, Children = [pin] },
+            Command(Icons.Back, "Devices", ShowDevices), Box("divider"),
+            Box(vm.IsConnected ? "dot online" : "dot"), Label(vm.SessionName, "sessionName clip"),
+            Label(vm.TelemetryText, "stats"), displays, Command(Icons.Refresh, "Keyframe", RequestKeyframe, true),
+            Command(Icons.Copy, "Clipboard", PushClipboard, true), Command(Icons.Folder, "Files", ToggleFiles, true),
+            Command(Icons.Fullscreen, "Fullscreen", Fullscreen), Command(Icons.Close, "Disconnect", window.Close));
+        bar.Ref = _bar;
+        bar.Style = FormattableString.Invariant($"left:calc(50% + {_left}px);top:{_top}px");
+        bar.OnPointerEnter = _ => { _overBar = true; ++_hideId; Sensor(false); };
+        bar.OnPointerLeave = _ => { _overBar = false; HideLater(); };
+        bar.OnPointerDown = e =>
+        {
+            if (e.Button != PointerButtons.Left) return;
+            _drag = true;
+            _origin = e.Position;
+            _start = new Point(_left, _top);
+            e.CurrentTarget?.SetPointerCapture(e.PointerId);
+            MacCursor.PushClosedHand();
+        };
+        bar.OnPointerMove = e =>
         {
             if (!_drag) return;
-            _left = Math.Clamp(e.Position.X - _offset, 0, Math.Max(0, window.ClientSize.Width - 640));
+            Position(_start.X + e.Position.X - _origin.X, _start.Y + e.Position.Y - _origin.Y);
             Invalidate();
         };
-        grip.OnPointerUp = grip.OnPointerCancel = e =>
+        bar.OnPointerUp = bar.OnPointerCancel = e =>
         {
-            _drag = false;
+            if (!_drag) return;
             e.CurrentTarget?.ReleasePointerCapture(e.PointerId);
-            Invalidate();
+            EndDrag();
         };
-        var bar = Box("floating bar", grip,
-            IconButton(Icons.Pin, vm.HudPinTooltip, () => { vm.IsHudPinned = !vm.IsHudPinned; HideLater(); }, vm.IsHudPinned),
-            Btn(T("Devices"), () => { vm.SaveThumbnail(); App.Restore(main); }),
-            Btn(T("Keyframe"), Session.RequestKeyframe),
-            Btn(T("Clipboard"), () => vm.PushClipboardCommand.Execute(null)),
-            Btn(T("Files"), ToggleFiles),
-            Btn(T("Fullscreen"), Fullscreen),
-            Btn(T("Disconnect"), () => window.Close()),
-            vm.HasMultipleDisplays ? Select(vm.Displays.Select(d => d.Name).ToArray(),
-                vm.SelectedDisplay == null ? 0 : vm.Displays.IndexOf(vm.SelectedDisplay), i => vm.SelectedDisplay = vm.Displays[i]) : null);
-        bar.Style = FormattableString.Invariant($"top:8px;left:{_left}px;max-width:100%;flex-wrap:wrap");
-        bar.OnPointerEnter = _ => ++_hideId;
-        bar.OnPointerLeave = _ => HideLater();
         return bar;
     }
 
@@ -210,18 +273,19 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Class = "screen", Ref = _screen, TabIndex = 0,
             OnPointerDown = e => Pointer(e, true), OnPointerUp = e => Pointer(e, false),
             OnPointerMove = Move, OnWheel = Scroll, OnBlur = _ => Release(), OnPointerCancel = _ => Release(),
-            OnPointerLeave = _ => { _inside = false; Invalidate(); },
+            OnPointerLeave = _ => { Sensor(false); _inside = false; Invalidate(); },
             OnKeyDown = KeyDown, OnKeyUp = KeyUp, OnCompositionEnd = e => TextInput(e.Data),
             Children = [_image == null ? null : new Image { Class = "screen", Style = "pointer-events:none",
                 Ref = _picture, Source = _image, Alt = vm.SessionName }]
         };
         if (_cursorSet) screen.Style = "cursor:none";
         screen.OnPointerEnter = _ => { if (window.IsActive && !_filesOpen) _screen.Current?.Focus(); };
-        var status = Label(_transfer ?? (vm.IsConnected && vm.TelemetryText.Length > 0 ? vm.TelemetryText : vm.Status), "floating bar");
-        status.Style = "bottom:10px;left:12px;pointer-events:none";
-        var showBar = _visible || vm.IsHudPinned || !vm.IsConnected;
-        var root = Box("root", screen, CursorNode(), showBar ? Toolbar() : null,
-            _transfer != null || showBar ? status : null, _filesOpen ? FilesPanel() : null);
+        var root = Box("root session", screen, CursorNode(), Toolbar(),
+            !vm.IsConnected ? Label(vm.Status, "floating status") : null,
+            _filesOpen ? FilesPanel() : null,
+            _transfer != null ? Box("floating toast panel col", Label(_transfer), Meter(_progress)) : null,
+            _dropping ? Box("drop", Icon(Icons.Upload, 22), Label(T("FilesDropHint"))) : null);
+        root.OnDragLeave = _ => { _dropping = false; Invalidate(); };
         root.OnKeyDownCapture = e =>
         {
             if (e.PhysicalKey == PhysicalKey.F11 ||

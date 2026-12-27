@@ -75,7 +75,15 @@ public static class UpdateWindowService
 
     private static void Show(UpdateViewModel viewModel, Window owner, UiLocalization loc)
     {
-        var window = App.CreateWindow(viewModel.WindowTitle, 510, 410);
+        var window = App.CreateWindow(viewModel.WindowTitle, viewModel.IsPromptMode ? 600 : 460,
+            viewModel.IsPromptMode ? 500 : 205, 38);
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(viewModel.Stage) || window.IsClosed) return;
+            window.Title = viewModel.WindowTitle;
+            window.Resize(viewModel.IsPromptMode ? new Size(600, 500) : new Size(460, 205));
+        };
+        window.Resizable = false;
         window.Content = new UpdatePage(viewModel, loc);
         viewModel.CloseRequested += (_, _) => window.Close();
         window.Closed += _ => viewModel.Cancel();

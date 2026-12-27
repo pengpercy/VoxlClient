@@ -1,98 +1,213 @@
 using System.Collections.Specialized;
+using AwAUI.Controls.Primitives;
+using AwAUI.Svg;
+using VoxlClient.Helpers;
 using VoxlClient.ViewModels;
 
 namespace VoxlClient.Views;
 
 internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : Page(vm.Localization, vm)
 {
+    private static readonly bool Left = DesktopWindowChrome.Left;
     private HostItemViewModel? _menu;
     private Point _at;
     private Window? _settings;
+    private float _width = 212;
+    private bool _resizing, _closingSheet, _switching;
+    private int _sheetGeneration, _viewGeneration;
+    private readonly Ref<Element> _search = new();
+
     protected override void OnMount()
     {
         base.OnMount();
         vm.VisibleHosts.CollectionChanged += Refresh;
         main.Activated += Activated;
+        main.Deactivated += Dismiss;
+        vm.SettingsRequested += Settings;
         vm.DeviceDialogVisibilityChanged += Editor;
+        vm.ViewModeChanged += SwitchView;
     }
+
     protected override void OnUnmount()
     {
         vm.VisibleHosts.CollectionChanged -= Refresh;
         main.Activated -= Activated;
+        main.Deactivated -= Dismiss;
+        vm.SettingsRequested -= Settings;
         vm.DeviceDialogVisibilityChanged -= Editor;
+        vm.ViewModeChanged -= SwitchView;
         base.OnUnmount();
     }
-    private void Refresh(object? sender, NotifyCollectionChangedEventArgs e) => Invalidate();
-    private void Activated(Window window) => ScheduleRefresh();
 
-    private void ScheduleRefresh()
+    private void Refresh(object? sender, NotifyCollectionChangedEventArgs e) => Invalidate();
+    private void Activated(Window window) => App.Post(() => { Invalidate(); main.Host?.RequestFrame(); });
+    private void Dismiss(Window window)
     {
-        // A modal window can suppress the owner's frame request until it has closed.
-        App.Post(() =>
-        {
-            if (!IsMounted) return;
-            Invalidate();
-            main.Host?.RequestFrame();
-        });
+        _menu = null;
+        _resizing = false;
+        Invalidate();
     }
 
-    private void Editor(bool open)
+    private async void Editor(bool open)
     {
-        if (!open) return;
-        var dialog = App.CreateWindow(vm.DeviceDialogTitle, 480, 530);
-        dialog.Content = new DeviceEditor(vm);
-        void Close(bool visible) { if (!visible && !dialog.IsClosed) dialog.Close(); }
-        vm.DeviceDialogVisibilityChanged += Close;
-        dialog.Closed += _ =>
-        {
-            vm.DeviceDialogVisibilityChanged -= Close;
-            vm.CloseDeviceDialogCommand.Execute(null);
-            vm.EditPassword = "";
-            ScheduleRefresh();
-        };
-        _ = dialog.ShowDialogAsync(main);
+        _menu = null;
+        var id = ++_sheetGeneration;
+        _closingSheet = !open;
+        Invalidate();
+        if (open) return;
+        await Task.Delay(200);
+        if (id != _sheetGeneration || !IsMounted) return;
+        _closingSheet = false;
+        vm.EditPassword = "";
+        Invalidate();
+    }
+
+    private async void SwitchView(bool grid)
+    {
+        var id = ++_viewGeneration;
+        _switching = true;
+        Invalidate();
+        await Task.Delay(220);
+        if (id == _viewGeneration) { _switching = false; Invalidate(); }
     }
 
     private void Settings()
     {
-        if (_settings is { IsClosed:false }) { App.Restore(_settings); return; }
-        _settings = App.CreateWindow(T("Settings"), 510, 640);
+        if (_settings is { IsClosed: false }) { App.Restore(_settings); return; }
+        if (!main.IsVisible) App.Restore(main);
+        _settings = App.CreateWindow(T("Settings"), 530, 664, 44);
+        _settings.MinWidth = 470;
+        _settings.MinHeight = 360;
         _settings.Content = new SettingsPage(vm);
         _settings.Show(main);
     }
 
-    private Div Nav(AwAUI.Svg.SvgDocument icon, string key, string id) => new()
+    private Div Search()
     {
-        Class = vm.ActiveNav == id ? "nav row selected" : "nav row",
-        OnClick = _ => vm.SelectNavCommand.Execute(id),
-        Children = [Icon(icon), new Text(T(key))]
-    };
+        var input = Input(T("Search"), vm.SearchQuery, x => vm.SearchQuery = x);
+        input.Ref = _search;
+        return Region(Box("search row", Icon(Icons.Search, 15), Box("fill", input)));
+    }
+
+    private Div Navigation()
+    {
+        var compact = !Left && !vm.IsSidebarVisible;
+        Node Nav(SvgDocument icon, string key, Action action) => new AwAUI.UI.Button
+        {
+            Class = "nav row", AriaLabel = T(key), OnClick = _ => action(),
+            Children = [Icon(icon, 17), compact ? null : new Text(T(key))]
+        };
+        var pill = Box("pill");
+        pill.Style = $"transform:translateY({(vm.IsFavoritesNav ? 0 : vm.IsDevicesNav ? 35 : 70)}px)";
+        var nav = Box("navStack col", pill,
+            Nav(Icons.Star, "Favorites", () => vm.SelectNavCommand.Execute("favorites")),
+            Nav(Icons.Monitor, "Devices", () => vm.SelectNavCommand.Execute("devices")),
+            Nav(Icons.History, "Recent", () => vm.SelectNavCommand.Execute("recent")));
+        var side = Box(compact ? "side col compact" : "side col",
+            Left ? Region(Box("sideCaption"), "caption") : null,
+            Left ? Search() : null, nav, Box("fill"), Nav(Icons.Settings, "Settings", Settings));
+        if (Left) side.Style = FormattableString.Invariant($"width:{_width}px");
+        var host = Box("sideHost" + (_resizing ? " sizing" : "") + (Left ? "" : " rail"), side);
+        var width = vm.IsSidebarVisible ? _width : Left ? 0 : 44;
+        host.Style = FormattableString.Invariant($"width:{width}px");
+        return host;
+    }
+
+    private Div Splitter()
+    {
+        var splitter = Box("splitter");
+        splitter.Style = FormattableString.Invariant($"left:{_width - 3}px");
+        splitter.OnPointerDown = e =>
+        {
+            if (e.Button != PointerButtons.Left) return;
+            _resizing = true;
+            e.CurrentTarget?.SetPointerCapture(e.PointerId);
+            Invalidate();
+        };
+        splitter.OnPointerMove = e =>
+        {
+            if (!_resizing) return;
+            _width = Math.Clamp(e.Position.X, 160, 400);
+            Invalidate();
+        };
+        splitter.OnPointerUp = splitter.OnPointerCancel = e =>
+        {
+            _resizing = false;
+            e.CurrentTarget?.ReleasePointerCapture(e.PointerId);
+            Invalidate();
+        };
+        return splitter;
+    }
+
+    private Node Toggle() => Tool(Icons.Sidebar, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null));
+
+    private Div TopBar() => Region(Box("row topBar",
+        Region(Box("row", Toggle(), Tool(Icons.Back, T("GoBack"), () => vm.GoBackCommand.Execute(null)),
+            new Image { Source = ImageSource.FromBitmap(main.Icon!), Width = 18, Height = 18, Alt = "VoxlClient" },
+            Label("VoxlClient", "heading"))),
+        Box("fill"), Box("centerSearch", Search()), Box("fill"), CaptionButtons()), "caption");
+
+    private Div Workspace()
+    {
+        var toolbar = Box("row toolbar", Label(vm.PageHeading, "heading fill"),
+            Region(Box("row tools",
+                Tool(Icons.Grid, T("GridView"), () => vm.IsGridView = true, vm.IsGridView),
+                Tool(Icons.List, T("ListView"), () => vm.IsGridView = false, vm.IsListView),
+                Tool(Icons.Sort, T("SortByName"), () => vm.ToggleSortOrderCommand.Execute(null)),
+                Tool(Icons.Add, T("AddDevice"), () => vm.OpenAddDeviceDialogCommand.Execute(null)),
+                Tool(Icons.Refresh, T("Refresh"), () => vm.RefreshDevicesCommand.Execute(null)))));
+        if (Left)
+        {
+            Region(toolbar, "caption");
+            if (!vm.IsSidebarVisible) toolbar.Style = "padding-left:144px";
+        }
+        var header = Box(vm.IsGroupExpanded ? "group row" : "group row folded",
+            Box("chevron", Icon(Icons.Down, 14)), Label(vm.GroupHeading));
+        header.OnClick = _ => vm.IsGroupExpanded = !vm.IsGroupExpanded;
+        Div Hosts(bool grid)
+        {
+            bool outgoing = grid != vm.IsGridView;
+            var list = Box((grid ? "tiles wrap" : "rows col") + (outgoing ? " leaving" : " entering"));
+            list.Key = grid ? "grid" : "list";
+            foreach (var host in vm.VisibleHosts) list.Children!.Add(Card(host, grid));
+            return list;
+        }
+        var section = Box(vm.IsGroupExpanded ? "section" : "section collapsed",
+            vm.IsGridView || _switching ? Hosts(true) : null, vm.IsListView || _switching ? Hosts(false) : null);
+        return Box("workspace fill col", toolbar, vm.HasVisibleHosts ? Box("fill scroll canvas", header, section) :
+            Box("empty col fill", Label(T("EmptyTitle"), "heading"), Label(T("EmptyDesc"), "muted"),
+                Btn(T("AddDevice"), () => vm.OpenAddDeviceDialogCommand.Execute(null), true)));
+    }
 
     protected override Node Build()
     {
-        var hosts = Box(vm.IsGridView ? "wrap" : "col");
-        if (vm.IsGroupExpanded)
-            foreach (var host in vm.VisibleHosts) hosts.Children!.Add(Card(host));
-        var root = Box("root row",
-            vm.IsSidebarVisible ? Box("side col", Label("VoxlClient", "title"),
-                Nav(Icons.Star, "Favorites", "favorites"), Nav(Icons.Monitor, "Devices", "devices"), Nav(Icons.History, "Recent", "recent"),
-                Box("fill"), Btn(T("Settings"), Settings), Label(vm.Version, "muted")) : null,
-            Box("fill col pad", Box("row", IconButton(Icons.Sidebar, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null)),
-                IconButton(Icons.Back, T("GoBack"), () => vm.GoBackCommand.Execute(null)), Label(vm.PageHeading, "title"), Box("fill"),
-                !vm.IsSidebarVisible ? Btn(T("Settings"), Settings) : null,
-                Btn("＋ " + T("AddDevice"), () => vm.OpenAddDeviceDialogCommand.Execute(null), true)),
-                Box("row", Box("fill", Input(T("Search"), vm.SearchQuery, s => vm.SearchQuery = s)),
-                    IconButton(vm.IsGridView ? Icons.List : Icons.Grid, vm.IsGridView ? T("ListView") : T("GridView"), () => vm.IsGridView = !vm.IsGridView),
-                    IconButton(Icons.Sort, T("SortByName"), () => vm.ToggleSortOrderCommand.Execute(null)),
-                    IconButton(Icons.Refresh, T("Refresh"), () => vm.RefreshDevicesCommand.Execute(null))),
-                new Div { Class = "nav heading", OnClick = _ => vm.IsGroupExpanded = !vm.IsGroupExpanded,
-                    Children = [new Text($"{vm.GroupChevron}  {vm.GroupHeading}  ·  {vm.VisibleHosts.Count}")] },
-                Box("fill scroll", vm.HasVisibleHosts ? hosts :
-                    Box("panel col", Label(T("EmptyTitle"), "heading"), Label(T("EmptyDesc"), "muted")))),
-            _menu is { } h ? Menu(h) : null);
-        root.OnKeyDownCapture = e =>
+        var leftButtons = Box("stationary row", CaptionButtons(), Toggle());
+        if (OperatingSystem.IsMacOS()) leftButtons.Style = "left:82px";
+        var body = Box("body fill", Navigation(), Workspace(), vm.IsSidebarVisible ? Splitter() : null,
+            Left ? Region(leftButtons) : null);
+        var root = Box(OperatingSystem.IsMacOS() ? "root dashboard mac col" : "root dashboard col",
+            Left ? null : TopBar(), body, _menu is { } h ? Menu(h) : null,
+            vm.IsDeviceDialogOpen || _closingSheet ? Sheet() : null);
+        root.OnKeyDownCapture = Shortcut;
+        root.OnPointerDownCapture = e =>
         {
-            if (e.Key == "Escape") { _menu = null; Invalidate(); return; }
+            for (var element = e.Target; element != null; element = element.Parent)
+                if (element == _search.Current) return;
+            if (Root?.FocusManager.FocusedElement == _search.Current) _search.Current?.Blur();
+        };
+        return root;
+    }
+
+    private void Shortcut(KeyEvent e)
+    {
+        if (vm.IsDeviceDialogOpen)
+        {
+            if (e.Key == "Escape") vm.CloseDeviceDialogCommand.Execute(null);
+            else return;
+        }
+        else if (e.Key == "Escape") Dismiss(main);
+        else
+        {
             if (!e.HasPrimaryModifier || e.IsRepeat) return;
             switch (e.PhysicalKey)
             {
@@ -100,86 +215,98 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
                 case PhysicalKey.KeyR: vm.RefreshDevicesCommand.Execute(null); break;
                 case PhysicalKey.Digit1: vm.IsGridView = true; break;
                 case PhysicalKey.Digit2: vm.IsGridView = false; break;
-                case PhysicalKey.KeyS when e.Modifiers.HasFlag(KeyModifiers.Alt):
-                    vm.ToggleSidebarCommand.Execute(null);
-                    break;
+                case PhysicalKey.Comma: Settings(); break;
+                case PhysicalKey.KeyS when e.Modifiers.HasFlag(KeyModifiers.Alt): vm.ToggleSidebarCommand.Execute(null); break;
                 default: return;
             }
-            e.PreventDefault();
-            e.StopPropagation();
-        };
-        root.OnPointerDown = _ => { if (_menu != null) { _menu = null; Invalidate(); } };
-        return root;
+        }
+        e.PreventDefault();
+        e.StopPropagation();
     }
 
-    private Div Card(HostItemViewModel host)
+    private Div Card(HostItemViewModel host, bool grid)
     {
-        void Connect() => vm.ConnectHostCommand.Execute(host);
-        void ShowMenu(Point p)
-        {
-            _menu = host;
-            _at = new Point(Math.Max(0, Math.Min(p.X, main.ClientSize.Width - 200)),
-                Math.Max(0, Math.Min(p.Y, main.ClientSize.Height - 235)));
-            Invalidate();
-        }
-        var card = Box(vm.IsGridView ? "card col" : "card list row",
-            vm.IsGridView ? host.Thumbnail is { } image
-                ? new Image { Class = "preview", Source = ImageSource.FromBitmap(image), Alt = host.Name }
-                : Box("preview placeholder", Icon(Icons.Monitor, 40)) : null,
-            Box("fill col", Label((host.IsFavorite ? "★  " : "") + host.Name, "heading clip"),
-                Label(host.Address, "muted clip"), host.LastConnectedAt != null ? Label(host.LastConnectedText, "muted clip") : null),
-            Box("row", Btn(T("Connect"), Connect, true), Box("fill"),
-                new Div { Class = "nav", OnClick = e => ShowMenu(e.Position), Children = [new Text("•••")] }));
+        var image = host.Thumbnail is { } bitmap
+            ? new Image { Class = "preview", Source = ImageSource.FromBitmap(bitmap), Alt = host.Name } : null;
+        var card = grid ? Box("tile",
+            image ?? (Node)Label(host.Address, "placeholder clip"), Box("shade"), Label(host.Name, "alias clip"),
+            host.IsFavorite ? Box("badge", Icon(Icons.FilledStar, 15)) : null,
+            Box("actions row", Tool(Icons.Edit, T("Edit"), () => vm.OpenEditDeviceDialogCommand.Execute(host)),
+                Tool(Icons.Trash, T("Delete"), () => Delete(host)),
+                Tool(host.IsFavorite ? Icons.FilledStar : Icons.Star, host.FavoriteMenuLabel, () => vm.ToggleFavoriteCommand.Execute(host))),
+            Box("ring"))
+            : Box("listItem row", Box("miniature", image),
+                Box("fill col details", Label(host.Name, "clip heading"), Label(host.Address, "clip muted")),
+                Label(host.LastConnectedText, "muted"));
         card.Key = host.Id;
-        card.OnDoubleClick = _ => Connect();
+        card.TabIndex = 0;
+        card.OnDoubleClick = e =>
+        {
+            if (e.Button != PointerButtons.Right) vm.ConnectHostCommand.Execute(host);
+        };
+        card.OnKeyDown = e => { if (e.Key == "Enter" && e.Target == e.CurrentTarget) vm.ConnectHostCommand.Execute(host); };
         card.OnPointerDown = e =>
         {
             if (e.Button != PointerButtons.Right) return;
-            e.StopPropagation();
-            ShowMenu(e.Position);
+            _menu = host;
+            _at = new Point(Math.Clamp(e.Position.X, 0, main.ClientSize.Width - 196),
+                Math.Clamp(e.Position.Y, 0, main.ClientSize.Height - 182));
+            Invalidate();
         };
         return card;
     }
 
+    private async void Delete(HostItemViewModel host)
+    {
+        if (await Platform.Dialogs.ConfirmAsync($"{T("Delete")} “{host.Name}”?")) vm.DeleteHostCommand.Execute(host);
+    }
+
     private Div Menu(HostItemViewModel h)
     {
-        Div Item(string text, Action action) => new() { Class = "menuitem", Children = [new Text(text)],
-            OnClick = _ => { _menu = null; Invalidate(); action(); } };
-        var menu = Box("menu", Item(T("Connect"), () => vm.ConnectHostCommand.Execute(h)),
-            Item(h.FavoriteMenuLabel, () => vm.ToggleFavoriteCommand.Execute(h)),
+        Node Item(string text, Action action) => new AwAUI.UI.Button(text)
+        {
+            Class = "menuitem", OnClick = _ => { Dismiss(main); action(); }
+        };
+        var menu = Box("menu col", Item(T("Connect"), () => vm.ConnectHostCommand.Execute(h)), Box("separator"),
             Item(T("Edit"), () => vm.OpenEditDeviceDialogCommand.Execute(h)),
             Item(T("Duplicate"), () => vm.DuplicateHostCommand.Execute(h)),
-            Item(T("Delete"), async () =>
-            {
-                if (await Platform.Dialogs.ConfirmAsync($"{T("Delete")} “{h.Name}”?")) vm.DeleteHostCommand.Execute(h);
-            }));
+            Item(T("Delete"), () => Delete(h)), Box("separator"),
+            Item(h.FavoriteMenuLabel, () => vm.ToggleFavoriteCommand.Execute(h)));
         menu.Style = FormattableString.Invariant($"left:{_at.X}px;top:{_at.Y}px");
-        menu.OnPointerDown = e => e.StopPropagation();
-        return menu;
+        var overlay = Box("overlay", menu);
+        overlay.OnPointerDown = e => { if (e.Target == e.CurrentTarget) Dismiss(main); };
+        return overlay;
     }
-}
 
-internal sealed partial class DeviceEditor(MainWindowViewModel vm) : Page(vm.Localization, vm)
-{
-    protected override Node Build()
+    private Node Sheet()
     {
-        var editor = Box("root col pad scroll",
-            Label(vm.DeviceDialogTitle, "title"),
-            Label(T("HostAddress")), Input(T("HostAddressPlaceholder"), vm.EditAddress, x => vm.EditAddress = x),
-            Label(T("FriendlyName")), Input(T("Optional"), vm.EditName, x => vm.EditName = x),
-            Box("row", Box("fill col", Label(T("Username")), Input(T("Optional"), vm.EditUsername, x => vm.EditUsername = x)),
-                Box("fill col", Label(T("Password")), Input(T("Optional"), vm.EditPassword, x => vm.EditPassword = x, true))),
-            Check(T("AutoResize"), vm.EditAutoResize, x => vm.EditAutoResize = x),
-            Check(T("AutoReconnect"), vm.EditAutoReconnect, x => vm.EditAutoReconnect = x),
-            Check(T("AllowSelfSigned"), vm.EditIgnoreTlsErrors, x => vm.EditIgnoreTlsErrors = x),
-            Check(T("AddToFavorites"), vm.EditIsFavorite, x => vm.EditIsFavorite = x),
-            Label(vm.DialogError ?? "", "error"),
+        Div Field(string key, string value, Action<string> change, bool secret = false) =>
+            Box("row", Label(T(key), "fieldLabel"),
+                Box("fill", Input(T(key == "HostAddress" ? "HostAddressPlaceholder" : "Optional"), value, change, secret)));
+        Node Tab(string key, int index) => new AwAUI.UI.Button(T(key))
+        {
+            Class = vm.DialogTabIndex == index ? "tab active" : "tab", OnClick = _ => vm.DialogTabIndex = index
+        };
+        var content = vm.DialogTabIndex switch
+        {
+            1 => Box("col", Check(T("AutoResize"), vm.EditAutoResize, x => vm.EditAutoResize = x), Label(T("DisplayTip"), "muted")),
+            2 => Box("col", Label(T("ProtocolAutoDetect"), "heading"), Label(T("ProtocolAutoDetectDesc")),
+                Label(vm.DecoderBackendLine, "backend")),
+            _ => Box("col general", Field("FriendlyName", vm.EditName, x => vm.EditName = x),
+                Field("Username", vm.EditUsername, x => vm.EditUsername = x), Box("separator"),
+                Box("col options", Check(T("AutoReconnect"), vm.EditAutoReconnect, x => vm.EditAutoReconnect = x),
+                    Check(T("AllowSelfSigned"), vm.EditIgnoreTlsErrors, x => vm.EditIgnoreTlsErrors = x),
+                    Check(T("AddToFavorites"), vm.EditIsFavorite, x => vm.EditIsFavorite = x)))
+        };
+        content.Key = vm.DialogTabIndex;
+        var sheet = Box("sheet col", Label(vm.DeviceDialogTitle, "heading"),
+            Field("HostAddress", vm.EditAddress, x => vm.EditAddress = x),
+            Field("Password", vm.EditPassword, x => vm.EditPassword = x, true),
+            Box("tabPanel", content, Box("tabStrip row", Tab("TabGeneral", 0), Tab("TabDisplay", 1), Tab("TabConnection", 2))),
+            vm.DialogError != null ? Label(vm.DialogError, "error") : null,
             Box("row", Box("fill"), Btn(T("Cancel"), () => vm.CloseDeviceDialogCommand.Execute(null)),
                 Btn(vm.DeviceDialogConfirmLabel, () => vm.SaveDeviceCommand.Execute(null), true)));
-        editor.OnKeyDownCapture = e =>
-        {
-            if (e.Key == "Escape") vm.CloseDeviceDialogCommand.Execute(null);
-        };
-        return editor;
+        return new FocusScope { Trapped = true, Loop = true, Children = [
+            Box(_closingSheet ? "overlay dim closing" : "overlay dim", sheet)] };
     }
 }

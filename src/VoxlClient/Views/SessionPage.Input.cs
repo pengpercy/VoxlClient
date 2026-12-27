@@ -55,7 +55,7 @@ internal sealed partial class SessionPage
     {
         _mouse = e.Position;
         _inside = true;
-        if (_mouse.Y < 48 && !_visible) { _visible = true; HideLater(); Invalidate(); }
+        Sensor(_mouse.Y <= 10);
         if (_cursor != null)
         {
             if (_pointer.Current is { } pointer)

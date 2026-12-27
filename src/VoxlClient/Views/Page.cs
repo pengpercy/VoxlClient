@@ -40,41 +40,59 @@ internal abstract partial class Page(UiLocalization language, params INotifyProp
         new() { ItemsSource = items, SelectedIndex = index, SelectedIndexChanged = i =>
             { if (i >= 0 && i < items.Length) change(i); } };
 
-    protected override string GlobalStyleSheet => """
-        .root { position:relative; width:100%; height:100%; background:var(--aw-bg); color:var(--aw-text); font-size:14px; --aw-accent:#508252; }
-        .row, .col, .wrap, .bar { display:flex; gap:10px; }
-        .row, .bar { align-items:center; }
-        .col { flex-direction:column; }
-        .wrap { flex-wrap:wrap; align-content:flex-start; }
-        .fill { flex:1; min-width:0; min-height:0; }
-        .scroll { overflow-y:auto; }
-        .pad { padding:22px; }
-        .root.row { align-items:stretch; gap:0; }
-        .icon { width:32px; height:32px; min-width:0; padding:0; border-radius:7px; }
-        .side { width:184px; height:100%; padding:24px 12px; background:var(--aw-surface); border-right:1px solid var(--aw-border); }
-        .title { font-size:22px; font-weight:650; }
-        .heading { font-size:16px; font-weight:600; }
-        .muted { opacity:0.68; font-size:12px; }
-        .clip { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-        .nav, .menuitem { padding:9px 12px; border-radius:6px; cursor:pointer; }
-        .nav:hover, .menuitem:hover, .card:hover { background:rgba(128,155,175,0.13); }
-        .selected { background:rgba(128,155,175,0.24); font-weight:600; }
-        .primary { background:#508252; color:white; border:1px solid #508252; }
-        .primary:hover { background:#426e45; }
-        .panel, .card, .menu { border-radius:10px; background:var(--aw-surface); border:1px solid var(--aw-border); }
-        .panel { padding:16px; }
-        .card { width:228px; padding:12px; }
-        .list { width:100%; }
-        .preview { width:100%; height:116px; object-fit:contain; background:#182720; border-radius:6px; }
-        .placeholder { display:flex; align-items:center; justify-content:center; color:#a7c5b0; font-size:26px; }
-        .menu { position:absolute; width:190px; padding:2px; z-index:10; box-shadow:0 5px 22px #0003; }
-        .error { color:#d44b46; }
-        .input { width:100%; }
-        .bar { padding:6px; background:rgba(24,30,31,0.92); color:white; gap:6px; border-radius:9px; }
-        .bar .action, .bar .icon { background:transparent; color:white; border:none; border-radius:6px; }
-        .bar .selected { background:#335a3c; color:#aaedac; }
-        .bar .action:hover, .bar .icon:hover { background:#ffffff24; }
-        .screen { position:absolute; top:0; left:0; width:100%; height:100%; background:black; object-fit:contain; object-position:50% 50%; }
-        .floating { position:absolute; z-index:5; }
-        """;
+    protected static Div Region(Div node, string role = "client")
+    {
+        node.Attributes["data-window-region"] = role;
+        return node;
+    }
+
+    protected Node? CaptionButtons(bool closeOnly = false)
+    {
+        if (OperatingSystem.IsMacOS()) return null;
+        AwAUI.UI.Button CaptionButton(string glyph, string key, string role, Action click) => new(glyph)
+        {
+            AriaLabel = T(key), Class = "captionButton " + role,
+            Attributes = { ["data-window-region"] = role },
+            OnClick = _ => click()
+        };
+        var minimize = CaptionButton("−", "Minimize", "minimize", () => HostWindow?.Minimize());
+        var maximize = CaptionButton("□", "Maximize", "maximize", () => HostWindow?.ToggleMaximize());
+        var close = CaptionButton("×", "Close", "close", () => HostWindow?.Close());
+        if (closeOnly) return Box("captionButtons", close);
+        return DesktopWindowChrome.Left ? Box("captionButtons linux", close, minimize, maximize)
+            : Box(OperatingSystem.IsLinux() ? "captionButtons linux" : "captionButtons", minimize, maximize, close);
+    }
+
+    protected Div TitleBar(string title, bool closeOnly = false)
+    {
+        var bar = Box(closeOnly ? "caption small" : "caption", Label(title, "captionTitle"),
+            Box(DesktopWindowChrome.Left ? "captionLeft" : "captionRight", CaptionButtons(closeOnly)));
+        return Region(bar, "caption");
+    }
+
+    protected static Node Tool(AwAUI.Svg.SvgDocument icon, string title, Action action, bool active = false) =>
+        new ToolTip
+        {
+            Content = title,
+            Children = [new AwAUI.UI.Button
+            {
+                Class = active ? "tool active" : "tool", AriaLabel = title,
+                Children = [Icon(icon, 18)], Attributes = { ["data-window-region"] = "client" },
+                OnClick = e => { e.StopPropagation(); action(); }
+            }]
+        };
+
+    protected static Node? Meter(double? value)
+    {
+        if (value == null) return null;
+        var bar = Box("meterValue");
+        bar.Style = $"width:{(int)(Math.Clamp(value.Value, 0, 1) * 100)}%";
+        return Box("meter", bar);
+    }
+    private static readonly Lazy<string> Css = new(() =>
+    {
+        using var reader = new StreamReader(typeof(Page).Assembly.GetManifestResourceStream("VoxlClient.Styles.Desktop.css")!);
+        return reader.ReadToEnd();
+    });
+    protected override string GlobalStyleSheet => Css.Value;
 }
