@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../src/VoxlClient/Views/ToolbarDock.cs" Link="ToolbarDock.cs" />
     <ProjectReference Include="..\..\src\VoxlClient.Core\VoxlClient.Core.csproj" />
   </ItemGroup>
 

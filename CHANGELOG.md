@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.3 - 2026-12-28
+
+### 中文
+- 远程工具栏可通过手柄沿四边拖动，上下横排、左右竖排。空闲时自动收起，鼠标靠近停靠边缘时滑出。固定实时数据栏宽度，避免刷新时按钮跳动。
+- macOS 使用原生远程光标，改进系统标题栏与远程画面之间的光标切换。工具栏和视频黑边上的点击不会转发到远端。
+- 统一设备和更新对话框中的取消按钮边框，适配浅色与深色主题。
+
+### English
+- Drag the remote toolbar by its grip to dock on any edge. It changes orientation, hides when idle and slides back as the pointer approaches. Fixed-width statistics keep the controls steady.
+- Use native macOS cursors and improve pointer transitions at the window title bar. Keep toolbar and letterbox clicks local.
+- Match Cancel button borders to the light and dark themes in device and update dialogs.
+
 ## 0.2.2 - 2026-12-28
 
 ### 中文

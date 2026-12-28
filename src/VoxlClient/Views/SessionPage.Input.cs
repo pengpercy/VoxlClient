@@ -6,19 +6,23 @@ namespace VoxlClient.Views;
 internal sealed partial class SessionPage
 {
     private readonly Dictionary<string,uint> _held = [];
+    private readonly Helpers.MacCursor _nativeCursor = new();
     private Bitmap? _cursor;
     private byte[]? _cursorPixels;
     private int _cursorW, _cursorH, _cursorHotX, _cursorHotY;
     private readonly Ref<Element> _pointer = new();
     private Point _mouse, _hot;
     private bool _inside, _cursorSet;
+    private PointerButtons _remoteButtons;
+    private long? _capturedPointer;
+    private bool ShowRemoteCursor => _cursorSet && _inside && !_overBar && !_drag && window.IsActive && Session.IsConnected;
     private bool Writable => Session.IsConnected && !Session.IsReadOnly;
 
     private void CursorReceived(CursorPacket packet) => App.Post(() =>
     {
         if (_closed.IsCancellationRequested) return;
+        bool firstCursor = !_cursorSet;
         _cursorSet = true;
-        UpdateSystemCursor();
         int w = packet.Width, h = packet.Height;
         if (_cursor != null && _cursorW == w && _cursorH == h &&
             _cursorHotX == packet.HotX && _cursorHotY == packet.HotY &&
@@ -48,48 +52,105 @@ internal sealed partial class SessionPage
             _cursorW = _cursorH = 0;
         }
         _cursor = next;
-        Invalidate();
+        if (OperatingSystem.IsMacOS())
+        {
+            CheckClientBoundary();
+            _nativeCursor.Replace(next, _hot);
+            if (firstCursor && ShowRemoteCursor) UpdateSystemCursor();
+        }
+        else Invalidate();
         if (old != null) App.Post(old.Dispose);
     });
 
     private Node? CursorNode()
     {
-        if (_cursor == null || !_inside) return null;
+        if (OperatingSystem.IsMacOS() || _cursor == null || !ShowRemoteCursor) return null;
         var scale = Math.Min(1f, 26f / Math.Max(_cursor.Width, _cursor.Height));
         return new Image { Ref = _pointer, Source = ImageSource.FromBitmap(_cursor), Alt = "Cursor",
             Style = FormattableString.Invariant($"position:absolute;pointer-events:none;left:{_mouse.X-_hot.X*scale}px;top:{_mouse.Y-_hot.Y*scale}px;width:{_cursor.Width*scale}px;height:{_cursor.Height*scale}px") };
     }
 
-    private (int X,int Y)? Map(Point p)
+    private (int X,int Y)? Map(Point p, bool clampOutside = true)
     {
         int w = Session.DesktopWidth, h = Session.DesktopHeight;
         if (w <= 0 || h <= 0 || _screen.Current is not { } element) return null;
         var box = element.GetBoundingClientRect();
         return DesktopViewport.Map(p.X - box.X, p.Y - box.Y, box.Width, box.Height,
-            _frame?.Width ?? w, _frame?.Height ?? h, w, h);
+            _frame?.Width ?? w, _frame?.Height ?? h, w, h, clampOutside);
+    }
+
+    private IDisposable? _cursorCheck;
+
+    // AppKit owns non-client clicks. A frame, timer or activation must never
+    // put the remote cursor back while the system is handling a title-bar gesture.
+    private void CheckClientBoundary()
+    {
+        if (!OperatingSystem.IsMacOS() || !_inside) return;
+        if (!window.IsActive || !Session.IsConnected || !Helpers.MacCursor.IsInClientArea(window))
+        {
+            Sensor(false);
+            SetInside(false);
+        }
     }
 
     private void UpdateSystemCursor()
     {
-        var hide = _cursorSet && _inside && !_overBar && !_filesOpen && !_drag && window.IsActive;
-        Helpers.MacCursor.SetSystemCursorHidden(hide);
-        if (hide)
-            App.Post(() =>
-            {
-                if (_closed.IsCancellationRequested) return;
-                if (_cursorSet && _inside && !_overBar && !_filesOpen && !_drag && window.IsActive)
-                    Helpers.MacCursor.SetSystemCursorHidden(true);
-            });
+        if (!OperatingSystem.IsMacOS()) return;
+        CheckClientBoundary();
+        _nativeCursor.Apply(ShowRemoteCursor);
+        if (ShowRemoteCursor && _cursorCheck == null) ScheduleCursorCheck();
     }
+
+    private void ScheduleCursorCheck()
+    {
+        // Static desktops may stop delivering frames. This check only restores local control.
+        _cursorCheck = window.Host?.Root.Clock?.Schedule(TimeSpan.FromMilliseconds(33), () =>
+        {
+            _cursorCheck = null;
+            if (!IsMounted || _closed.IsCancellationRequested || !_inside) return;
+            CheckClientBoundary();
+            if (ShowRemoteCursor) ScheduleCursorCheck();
+        });
+    }
+
+    private void SetInside(bool inside)
+    {
+        if (_inside == inside) return;
+        _inside = inside;
+        if (OperatingSystem.IsMacOS())
+        {
+            if (inside) UpdateSystemCursor();
+            else _nativeCursor.Apply(false);
+        }
+        else Invalidate();
+    }
+
+    private bool OverDesktop(Point point) =>
+        !_drag && !_overBar && window.Host?.Pipeline.HitTest(point) is { } hit && hit == _screen.Current;
 
     private void Move(PointerEvent e)
     {
         _mouse = e.Position;
-        _inside = true;
-        if (!_drag) _overBar = false;
-        UpdateSystemCursor();
-        Sensor(_mouse.Y <= 10);
-        if (_cursor != null)
+        // Capture keeps delivering moves even across local controls and outside the window.
+        bool dragging = _remoteButtons != PointerButtons.None;
+        if (OperatingSystem.IsMacOS() && !dragging && e.Buttons != PointerButtons.None)
+        {
+            SetInside(false);
+            return;
+        }
+        var mapped = Map(_mouse, false);
+        SetInside(mapped != null && (!dragging || OverDesktop(_mouse)) && !_overBar && !_drag);
+        Sensor(!dragging && !_drag && !_overBar && NearEdge(_mouse));
+        if (!_inside)
+        {
+            if (dragging && Writable && Map(_mouse) is { } edge) Session.SendMouseMove(edge.X, edge.Y);
+            return;
+        }
+        if (OperatingSystem.IsMacOS())
+        {
+            if (ShowRemoteCursor && e.Buttons == PointerButtons.None) UpdateSystemCursor();
+        }
+        else if (_cursor != null)
         {
             if (_pointer.Current is { } pointer)
             {
@@ -99,26 +160,43 @@ internal sealed partial class SessionPage
             }
             else Invalidate();
         }
-        if (Writable && Map(e.Position) is { } p) Session.SendMouseMove(p.X,p.Y);
+        if (Writable && mapped is { } p) Session.SendMouseMove(p.X,p.Y);
     }
 
     private void Pointer(PointerEvent e, bool down)
     {
-        if (down) { _screen.Current?.Focus(); _screen.Current?.SetPointerCapture(e.PointerId); }
-        else if (e.Buttons == PointerButtons.None) _screen.Current?.ReleasePointerCapture(e.PointerId);
-        if (!Writable) return;
-        Move(e);
         int button = e.Button switch
         {
             PointerButtons.Left => 1, PointerButtons.Middle => 2, PointerButtons.Right => 3,
             PointerButtons.X1 => 8, PointerButtons.X2 => 9, _ => 0
         };
-        if (button != 0) Session.SendMouseButton(button, down);
+        if (button == 0 || (_capturedPointer != null && _capturedPointer != e.PointerId)) return;
+        if (!Writable) { ReleasePointer(); return; }
+        if (down)
+        {
+            if (!OverDesktop(e.Position) || Map(e.Position, false) == null) return;
+            _screen.Current?.Focus();
+            _capturedPointer = e.PointerId;
+            _screen.Current?.SetPointerCapture(e.PointerId);
+            _remoteButtons |= e.Button;
+        }
+        else if ((_remoteButtons & e.Button) == 0)
+        {
+            // A local click may finish over the video after a toolbar action or window move.
+            return;
+        }
+        Move(e);
+        Session.SendMouseButton(button, down);
+        if (!down)
+        {
+            _remoteButtons &= ~e.Button;
+            if (_remoteButtons == PointerButtons.None) ReleasePointer();
+        }
     }
 
     private void Scroll(WheelEvent e)
     {
-        if (!Writable || Map(e.Position) is not { } p) return;
+        if (!Writable || !OverDesktop(e.Position) || Map(e.Position, false) is not { } p) return;
         Session.SendMouseMove(p.X,p.Y);
         var scale = Math.Max(Session.DesktopWidth / Math.Max(1f, _size.Width), Session.DesktopHeight / Math.Max(1f, _size.Height));
         Session.SendScroll(e.DeltaX * scale, e.DeltaY * scale);
@@ -183,8 +261,17 @@ internal sealed partial class SessionPage
         catch (Exception ex) { Notify(ex.Message); }
     }
 
+    private void ReleasePointer()
+    {
+        _remoteButtons = PointerButtons.None;
+        var captured = _capturedPointer;
+        _capturedPointer = null;
+        if (captured is { } id) _screen.Current?.ReleasePointerCapture(id);
+    }
+
     private void Release()
     {
+        ReleasePointer();
         _held.Clear();
         if (Writable) Session.SendReleaseAll();
     }

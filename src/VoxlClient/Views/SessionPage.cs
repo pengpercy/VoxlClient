@@ -18,10 +18,15 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     private int _pending;
     private int _resizeId;
     private Size _size;
+    private const int IdleDelayMs = 4000;
+    private const int RevealDelayMs = 80;
+    private const int EdgeZone = 20;
     private bool _visible = true;
     private bool _drag;
-    private float _left, _top;
-    private Point _origin, _start;
+    private DockEdge _edge = DockEdge.Top;
+    private float _offset, _requestedOffset, _grabOffset;
+    private float? _dragStart;
+    private Point? _releasedAt;
     private bool _overBar, _overGrip, _inSensor;
     private int _revealId;
     private readonly Ref<Element> _bar = new();
@@ -45,12 +50,12 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             try { await vm.StartAsync(); }
             catch (Exception ex) { vm.Status = ex.Message; }
         };
-        window.Activated += _ => page.UpdateSystemCursor();
-        window.Deactivated += _ => { page.EndDrag(); page._overGrip = false; page._overBar = false; MacCursor.SetOpenHand(false); page.Release(); MacCursor.SetSystemCursorHidden(false); };
+        window.Activated += _ => page.Invalidate();
+        window.Deactivated += _ => { page.Sensor(false); page.SetInside(false); page.EndDrag(); page._overGrip = false; page._overBar = false; MacCursor.SetOpenHand(false); page.Release(); page.HideLater(); page._nativeCursor.Apply(false); };
         window.Closed += async _ =>
         {
             MacCursor.SetOpenHand(false);
-            MacCursor.SetSystemCursorHidden(false);
+            page._nativeCursor.Dispose();
             page._closed.Cancel();
             vm.SaveThumbnail();
             page._frame?.Dispose();
@@ -70,14 +75,16 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         vm.RemoteClipboardArrived += Copy;
         vm.LocalClipboardTextRequested += Read;
         vm.CaptureThumbnailRequested += Thumbnail;
-        HideLater(3000);
+        HideLater();
     }
 
     protected override void OnUnmount()
     {
         MacCursor.SetOpenHand(false);
-        MacCursor.SetSystemCursorHidden(false);
+        _nativeCursor.Dispose();
         EndDrag();
+        _cursorCheck?.Dispose();
+        _cursorCheck = null;
         Session.FrameReady -= FrameReady;
         Session.CursorReceived -= CursorReceived;
         Session.HelloReceived -= Hello;
@@ -94,7 +101,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         catch (Exception ex) { vm.Status = ex.Message; }
     }
     private Task<string?> Read() => Platform.Clipboard.GetTextAsync();
-    private void Hello(ServerMessageDto _) => App.Post(() => { _size = default; Resize(); _held.Clear(); });
+    private void Hello(ServerMessageDto _) => App.Post(() => { _size = default; Resize(); ReleasePointer(); _held.Clear(); RevealToolbar(); });
 
     private void FrameReady()
     {
@@ -176,11 +183,37 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
 
     private void OnFrame(UIHost host)
     {
-        if (_cursorSet && _inside && !_overBar && !_filesOpen && !_drag && window.IsActive)
-            MacCursor.SetSystemCursorHidden(true);
+        if (_bar.Current is { } bar)
+        {
+            // Measure after wrapping or switching orientation, without including the slide transform.
+            var bounds = bar.BoundingRect;
+            float length = _edge.Vertical() ? bounds.Height : bounds.Width;
+            if (_dragStart is { } start)
+            {
+                // Convert the grip position to a center offset using the new layout's length.
+                _requestedOffset = start + length / 2 - EdgeSpan / 2;
+                if (!_drag) _dragStart = null;
+            }
+            var offset = ToolbarDock.Offset(_requestedOffset, EdgeSpan, length);
+            if (_offset != offset)
+            {
+                _offset = offset;
+                Invalidate();
+            }
+            else if (_releasedAt is { } point)
+            {
+                _releasedAt = null;
+                if (!bar.GetBoundingClientRect().Contains(point))
+                {
+                    _overBar = _overGrip = false;
+                    MacCursor.SetOpenHand(false);
+                    HideLater();
+                }
+            }
+        }
+        CheckClientBoundary();
         if (_size != window.ClientSize)
         {
-            Position(_left, _top);
             Resize();
             Invalidate();
         }
@@ -199,14 +232,23 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Session.SendResize(w, h);
     }
 
-    private async void HideLater(int delay = 2500)
+    private void RevealToolbar()
+    {
+        if (!_visible)
+        {
+            _visible = true;
+            Invalidate();
+        }
+        HideLater();
+    }
+
+    private async void HideLater()
     {
         int id = ++_hideId;
-        await Task.Delay(delay);
-        if (id != _hideId || !IsMounted || vm.IsHudPinned || _drag || _overBar || _top > 0 || _filesOpen) return;
+        if (!_visible || vm.IsHudPinned || _filesOpen || _drag || _overBar || _inSensor) return;
+        await Task.Delay(IdleDelayMs);
+        if (id != _hideId || !IsMounted || vm.IsHudPinned || _filesOpen || _drag || _overBar || _inSensor) return;
         _visible = false;
-        _overBar = false;
-        UpdateSystemCursor();
         Invalidate();
     }
 
@@ -215,12 +257,13 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         if (_inSensor == inside) return;
         _inSensor = inside;
         var id = ++_revealId;
-        if (!inside || _visible) return;
-        await Task.Delay(650);
-        if (id != _revealId || !IsMounted) return;
-        _visible = true;
-        Invalidate();
-        HideLater();
+        if (!inside) { HideLater(); return; }
+        ++_hideId;
+        if (_visible) return;
+        // Ignore quick passes over the edge and never interrupt a remote drag.
+        await Task.Delay(RevealDelayMs);
+        if (id != _revealId || !IsMounted || _remoteButtons != PointerButtons.None || _drag) return;
+        RevealToolbar();
     }
 
     internal void Fullscreen() => window.WindowState = window.WindowState == WindowState.FullScreen
@@ -231,16 +274,26 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     internal void TogglePin()
     {
         vm.IsHudPinned = !vm.IsHudPinned;
-        _visible = true;
-        HideLater(2000);
+        RevealToolbar();
     }
 
-    private void Position(float x, float y)
+    private float EdgeSpan => _edge.Vertical() ? window.ClientSize.Height : window.ClientSize.Width;
+    private float AlongEdge(Point p) => _edge.Vertical() ? p.Y : p.X;
+    private bool NearEdge(Point p) =>
+        _edge.Distance(p.X, p.Y, window.ClientSize.Width, window.ClientSize.Height) is >= 0 and <= EdgeZone;
+
+    private void DragToolbar(Point point)
     {
-        var bounds = _bar.Current?.BoundingRect ?? default;
-        var limit = Math.Max(0, (window.ClientSize.Width - bounds.Width) / 2);
-        _left = Math.Clamp(x, -limit, limit);
-        _top = y <= 12 ? 0 : Math.Min(y, Math.Max(0, window.ClientSize.Height - bounds.Height));
+        var size = window.ClientSize;
+        var next = ToolbarDock.Nearest(_edge, point.X, point.Y, size.Width, size.Height);
+        if (next != _edge)
+        {
+            _edge = next;
+            // The grip is at the start of both layouts.
+            _grabOffset = 16;
+        }
+        _dragStart = AlongEdge(point) - _grabOffset;
+        Invalidate();
     }
 
     private void EndDrag()
@@ -276,38 +329,49 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         var grip = Label("⠿", "grip");
         grip.OnPointerEnter = _ => { _overGrip = true; if (!_drag) MacCursor.SetOpenHand(true); };
         grip.OnPointerLeave = _ => { _overGrip = false; if (!_drag) MacCursor.SetOpenHand(false); };
-        var bar = Box("bar" + (_top == 0 ? " docked" : "") +
+        var bar = Box("bar dock" + _edge + (_edge.Vertical() ? " vertical" : "") + (_drag ? " dragging" : "") +
             (!_visible && !vm.IsHudPinned && vm.IsConnected ? " hidden" : ""),
             grip, new AwAUI.Controls.ToolTip { Content = vm.HudPinTooltip, Children = [pin] },
             Command(Icons.Back, "Devices", ShowDevices), Box("divider"),
             Box(vm.IsConnected ? "dot online" : "dot"), Label(vm.SessionName, "sessionName clip"),
-            Label(vm.TelemetryText, "stats"), displays, Command(Icons.Refresh, "Keyframe", RequestKeyframe, true),
+            Box("stats", Label(vm.FrameRate, "fps"), Label(vm.Bitrate, "rate"), Label(vm.DecodeTime, "decode")), displays, Command(Icons.Refresh, "Keyframe", RequestKeyframe, true),
             Command(Icons.Copy, "Clipboard", PushClipboard, true), Command(Icons.Folder, "Files", ToggleFiles, true),
             Command(Icons.Fullscreen, "Fullscreen", Fullscreen), Command(Icons.Close, "Disconnect", window.Close));
         bar.Ref = _bar;
-        bar.Style = FormattableString.Invariant($"left:calc(50% + {_left}px);top:{_top}px");
-        bar.OnPointerEnter = _ => { _overBar = true; UpdateSystemCursor(); ++_hideId; Sensor(false); };
-        bar.OnPointerLeave = _ => { _overBar = false; UpdateSystemCursor(); HideLater(); };
-        bar.OnPointerDown = e =>
+        bar.Style = FormattableString.Invariant($"{(_edge.Vertical() ? "top" : "left")}:calc(50% + {_offset}px)");
+        bar.OnPointerEnter = _ =>
+        {
+            _overBar = true;
+            Sensor(false);
+            SetInside(false);
+            ++_hideId;
+            // Reverse a slide-out if the pointer catches the toolbar before it leaves.
+            if (!_visible) { _visible = true; Invalidate(); }
+        };
+        bar.OnPointerLeave = _ => { _releasedAt = null; _overBar = false; UpdateSystemCursor(); HideLater(); };
+        grip.OnPointerDown = e =>
         {
             if (e.Button != PointerButtons.Left) return;
+            _dragStart = null;
             _drag = true;
+            ++_hideId;
+            Invalidate();
             MacCursor.SetOpenHand(false);
             UpdateSystemCursor();
-            _origin = e.Position;
-            _start = new Point(_left, _top);
+            var rect = _bar.Current!.GetBoundingClientRect();
+            _grabOffset = AlongEdge(e.Position) - (_edge.Vertical() ? rect.Y : rect.X);
+            _releasedAt = null;
             e.CurrentTarget?.SetPointerCapture(e.PointerId);
             MacCursor.PushClosedHand();
         };
-        bar.OnPointerMove = e =>
+        grip.OnPointerMove = e =>
         {
-            if (!_drag) return;
-            Position(_start.X + e.Position.X - _origin.X, _start.Y + e.Position.Y - _origin.Y);
-            Invalidate();
+            if (_drag) DragToolbar(e.Position);
         };
-        bar.OnPointerUp = bar.OnPointerCancel = e =>
+        grip.OnPointerUp = grip.OnPointerCancel = e =>
         {
             if (!_drag) return;
+            _releasedAt = e.Position;
             e.CurrentTarget?.ReleasePointerCapture(e.PointerId);
             EndDrag();
         };
@@ -321,13 +385,21 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Class = "screen", Ref = _screen, TabIndex = 0,
             OnPointerDown = e => Pointer(e, true), OnPointerUp = e => Pointer(e, false),
             OnPointerMove = Move, OnWheel = Scroll, OnBlur = _ => Release(), OnPointerCancel = _ => Release(),
-            OnPointerLeave = _ => { Sensor(false); _inside = false; UpdateSystemCursor(); Invalidate(); },
+            OnPointerLeave = _ => { Sensor(false); SetInside(false); },
             OnKeyDown = KeyDown, OnKeyUp = KeyUp, OnCompositionEnd = e => TextInput(e.Data),
             Children = [_image == null ? null : new Image { Class = "screen", Style = "pointer-events:none",
                 Ref = _picture, Source = _image, Alt = vm.SessionName }]
         };
-        if (_cursorSet) screen.Style = "cursor:none";
-        screen.OnPointerEnter = _ => { _inside = true; UpdateSystemCursor(); if (window.IsActive && !_filesOpen) _screen.Current?.Focus(); };
+        if (!OperatingSystem.IsMacOS() && ShowRemoteCursor) screen.Style = "cursor:none";
+        screen.OnPointerEnter = e =>
+        {
+            // A title-bar press may re-enter the content view during a native window drag.
+            if (OperatingSystem.IsMacOS() && e.Buttons != PointerButtons.None && _remoteButtons == PointerButtons.None) return;
+            _mouse = e.Position;
+            Sensor(!_drag && !_overBar && _remoteButtons == PointerButtons.None && NearEdge(_mouse));
+            SetInside(!_drag && !_overBar && Map(_mouse, false) != null);
+            if (window.IsActive && !_filesOpen) _screen.Current?.Focus();
+        };
         var root = Box("root session", screen, CursorNode(), Toolbar(),
             !vm.IsConnected ? Label(vm.Status, "floating status") : null,
             _filesOpen ? FilesPanel() : null,

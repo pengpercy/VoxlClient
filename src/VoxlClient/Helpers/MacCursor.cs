@@ -3,15 +3,14 @@ using System.Runtime.InteropServices;
 namespace VoxlClient.Helpers;
 
 /// <summary>
-/// macOS native cursor helper for drag feedback and hiding the system cursor over the remote canvas (AOT-safe objc_msgSend P/Invoke).
+/// Per-session AppKit remote cursor and shared drag feedback.
 /// </summary>
-public static class MacCursor
+internal sealed class MacCursor : IDisposable
 {
     private const string ObjcLib = "/usr/lib/libobjc.A.dylib";
     private static bool _pushed;
     private static bool _openHandPushed;
-    private static bool _hidden;
-    private static IntPtr _invisibleCursor;
+    private IntPtr _cursor;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct CGSize
@@ -43,58 +42,99 @@ public static class MacCursor
     [DllImport(ObjcLib, EntryPoint = "objc_msgSend")]
     private static extern void SendVoid(IntPtr receiver, IntPtr selector);
 
-    private static IntPtr GetInvisibleCursor()
+    [DllImport(ObjcLib, EntryPoint = "objc_msgSend")]
+    private static extern CGPoint SendPoint(IntPtr receiver, IntPtr selector);
+
+    [DllImport(ObjcLib, EntryPoint = "objc_msgSend")]
+    private static extern CGPoint ConvertPoint(IntPtr receiver, IntPtr selector, CGPoint point, IntPtr fromView);
+
+    // AppKit handles the title bar outside the content view. During a native window
+    // drag there may be no further pointer events delivered to AwAUI.
+    internal static bool IsInClientArea(Window window)
     {
-        if (_invisibleCursor != IntPtr.Zero)
-            return _invisibleCursor;
-
-        var nsImage = objc_getClass("NSImage");
-        var nsCursor = objc_getClass("NSCursor");
-        if (nsImage == IntPtr.Zero || nsCursor == IntPtr.Zero)
-            return IntPtr.Zero;
-
-        var image = SendSize(Send(nsImage, sel_registerName("alloc")), sel_registerName("initWithSize:"), new CGSize { Width = 1, Height = 1 });
-        if (image == IntPtr.Zero)
-            return IntPtr.Zero;
-
-        _invisibleCursor = SendImgPt(Send(nsCursor, sel_registerName("alloc")), sel_registerName("initWithImage:hotSpot:"), image, default);
-        SendVoid(image, sel_registerName("release"));
-        return _invisibleCursor;
+        var handle = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero) return false;
+        var view = Send(handle, Selectors.ContentView);
+        if (view == IntPtr.Zero) return false;
+        var location = SendPoint(handle, Selectors.MouseLocation);
+        var local = ConvertPoint(view, Selectors.ConvertPoint, location, IntPtr.Zero);
+        var size = window.ClientSize;
+        return local.X >= 0 && local.X < size.Width && local.Y > 0 && local.Y <= size.Height;
     }
 
-    public static void SetSystemCursorHidden(bool hidden)
+    private static class Selectors
     {
-        if (!OperatingSystem.IsMacOS())
-            return;
+        internal static readonly IntPtr ContentView = sel_registerName("contentView");
+        internal static readonly IntPtr MouseLocation = sel_registerName("mouseLocationOutsideOfEventStream");
+        internal static readonly IntPtr ConvertPoint = sel_registerName("convertPoint:fromView:");
+    }
 
-        try
+    [DllImport(ObjcLib, EntryPoint = "objc_msgSend")]
+    private static extern IntPtr SendData(IntPtr receiver, IntPtr selector, IntPtr bytes, nuint length);
+
+    [DllImport(ObjcLib, EntryPoint = "objc_msgSend")]
+    private static extern IntPtr SendObject(IntPtr receiver, IntPtr selector, IntPtr argument);
+
+    [DllImport(ObjcLib, EntryPoint = "objc_msgSend")]
+    private static extern void SetSize(IntPtr receiver, IntPtr selector, CGSize size);
+
+    internal unsafe void Replace(AwAUI.Graphics.Bitmap? bitmap, Point hot)
+    {
+        var image = Send(objc_getClass("NSImage"), sel_registerName("alloc"));
+        var spot = default(CGPoint);
+        if (bitmap == null)
         {
-            if (hidden)
-            {
-                var cursor = GetInvisibleCursor();
-                if (cursor != IntPtr.Zero)
-                {
-                    var nsCursor = objc_getClass("NSCursor");
-                    if (nsCursor == IntPtr.Zero || Send(nsCursor, sel_registerName("currentCursor")) != cursor)
-                        SendVoid(cursor, sel_registerName("set"));
-                    _hidden = true;
-                }
-            }
-            else if (_hidden)
-            {
-                _hidden = false;
-                var nsCursor = objc_getClass("NSCursor");
-                if (nsCursor != IntPtr.Zero)
-                {
-                    var arrow = Send(nsCursor, sel_registerName("arrowCursor"));
-                    if (arrow != IntPtr.Zero)
-                        SendVoid(arrow, sel_registerName("set"));
-                }
-            }
+            // An empty cursor packet explicitly requests a hidden pointer.
+            image = SendSize(image, sel_registerName("initWithSize:"), new CGSize { Width = 1, Height = 1 });
         }
-        catch
+        else
         {
+            var png = AwAUI.Imaging.PngCodec.Encode(bitmap);
+            fixed (byte* bytes = png)
+            {
+                var data = SendData(objc_getClass("NSData"), sel_registerName("dataWithBytes:length:"),
+                    (IntPtr)bytes, (nuint)png.Length);
+                image = SendObject(image, sel_registerName("initWithData:"), data);
+            }
+            var scale = Math.Min(1d, 26d / Math.Max(bitmap.Width, bitmap.Height));
+            SetSize(image, sel_registerName("setSize:"), new CGSize { Width = bitmap.Width * scale, Height = bitmap.Height * scale });
+            spot.X = Math.Clamp(hot.X, 0, bitmap.Width - 1) * scale;
+            spot.Y = Math.Clamp(hot.Y, 0, bitmap.Height - 1) * scale;
         }
+
+        if (image == IntPtr.Zero) return;
+        var next = SendImgPt(Send(objc_getClass("NSCursor"), sel_registerName("alloc")),
+            sel_registerName("initWithImage:hotSpot:"), image, spot);
+        SendVoid(image, sel_registerName("release"));
+        if (next == IntPtr.Zero) return;
+
+        // Never flash the arrow between two remote shapes. If AppKit has already
+        // taken the pointer back, a late packet must not take it over again.
+        var previous = _cursor;
+        _cursor = next;
+        if (previous == IntPtr.Zero) return;
+        if (Send(objc_getClass("NSCursor"), sel_registerName("currentCursor")) == previous)
+            SendVoid(next, sel_registerName("set"));
+        SendVoid(previous, sel_registerName("release"));
+    }
+
+    internal void Apply(bool active)
+    {
+        if (_cursor == IntPtr.Zero) return;
+        var cls = objc_getClass("NSCursor");
+        var current = Send(cls, sel_registerName("currentCursor"));
+        if (active && current != _cursor)
+            SendVoid(_cursor, sel_registerName("set"));
+        else if (!active && current == _cursor)
+            SendVoid(Send(cls, sel_registerName("arrowCursor")), sel_registerName("set"));
+    }
+
+    public void Dispose()
+    {
+        if (_cursor == IntPtr.Zero) return;
+        Apply(false);
+        SendVoid(_cursor, sel_registerName("release"));
+        _cursor = IntPtr.Zero;
     }
 
     public static void SetOpenHand(bool active)

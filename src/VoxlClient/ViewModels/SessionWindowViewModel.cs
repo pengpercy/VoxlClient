@@ -31,7 +31,13 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
     private string _status = "";
 
     [ObservableProperty]
-    private string _telemetryText = "";
+    private string _frameRate = "";
+
+    [ObservableProperty]
+    private string _bitrate = "";
+
+    [ObservableProperty]
+    private string _decodeTime = "";
 
     [ObservableProperty]
     private bool _isHudPinned;
@@ -104,8 +110,9 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
         });
         Session.StatsUpdated += stats => App.Post(() =>
         {
-            var bitrate = stats.Kbps >= 1000 ? $"{stats.Kbps / 1000.0:0.0} Mbps" : $"{stats.Kbps:0} kbps";
-            TelemetryText = $"{stats.Fps:0.0} FPS · {bitrate} · {stats.DecodeMs:0.1} ms";
+            Bitrate = stats.Kbps >= 1000 ? $"{stats.Kbps / 1000.0:0.0} Mbps" : $"{stats.Kbps:0} kbps";
+            FrameRate = $"{stats.Fps:0.0} FPS";
+            DecodeTime = $"{stats.DecodeMs:0.0} ms";
         });
     }
 
