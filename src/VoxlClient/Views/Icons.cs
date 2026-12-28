@@ -5,7 +5,7 @@ namespace VoxlClient.Views;
 internal static class Icons
 {
     private static SvgDocument Shape(string path) => SvgDocument.Parse(
-        $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 14 14"><path d="{path}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>""");
+        $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 14 14"><path d="{path}" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>""");
 
     public static readonly SvgDocument Sidebar = Shape("M0,0.875 C0,0.292 0.292,0 0.875,0 L11.375,0 C11.958,0 12.25,0.292 12.25,0.875 L12.25,9.625 C12.25,10.208 11.958,10.5 11.375,10.5 L0.875,10.5 C0.292,10.5 0,10.208 0,9.625 L0,0.875 M3.937,0 L3.937,10.5 M1.575,2.625 L2.538,2.625 M1.575,4.812 L2.538,4.812");
     public static readonly SvgDocument History = Shape("M5.425,0 C8.421,-0 10.85,2.429 10.85,5.425 C10.85,8.421 8.421,10.85 5.425,10.85 C2.429,10.85 0,8.421 0,5.425 C-0,2.429 2.429,-0 5.425,0 M5.425,2.1 L5.425,5.425 L7.962,6.912");

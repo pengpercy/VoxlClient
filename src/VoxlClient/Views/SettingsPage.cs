@@ -50,8 +50,9 @@ internal sealed partial class UpdatePage(UpdateViewModel vm, UiLocalization loc)
             vm.ShowInstallAndRelaunch ? Btn(T("UpdateInstallAndRelaunch"), () => vm.InstallAndRelaunchCommand.Execute(null), true) : null,
             vm.ShowDismiss ? Btn(T("UpdateOk"), () => vm.DismissCommand.Execute(null), true) : null);
         return Box("root col settings", TitleBar(vm.WindowTitle, true),
-            Box("row update fill scroll",
-                new Image { Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!), Width = 56, Height = 56, Alt = "VoxlClient" },
+            Box(prompt ? "row update fill scroll" : "row update updateCompact fill",
+                new Image { Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!), Width = 56, Height = 56,
+                    Style = prompt ? "flex-shrink:0;align-self:flex-start" : "flex-shrink:0;align-self:center", Alt = "VoxlClient" },
                 Box("fill col", Label(prompt ? vm.UpdateTitleText : vm.StageText, "heading"),
                     vm.IsIndeterminate ? Box("meter", Box("meterValue pulse")) : vm.ShowDismiss || prompt ? null : Meter(vm.Progress),
                     Label(prompt ? vm.UpdateDescriptionText : vm.DetailText, "muted"),

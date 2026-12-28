@@ -17,7 +17,10 @@ public sealed class App : Application
     private static SynchronizationContext? _context;
     private static readonly Lazy<AwAUI.Graphics.Bitmap> Icon = new(() =>
     {
-        using var file = typeof(App).Assembly.GetManifestResourceStream("VoxlClient.Assets.app_icon.png")!;
+        var resource = OperatingSystem.IsMacOS()
+            ? "VoxlClient.Assets.app_icon_macos.png"
+            : "VoxlClient.Assets.app_icon.png";
+        using var file = typeof(App).Assembly.GetManifestResourceStream(resource)!;
         using var bytes = new MemoryStream();
         file.CopyTo(bytes);
         return PngCodec.Decode(bytes.ToArray());

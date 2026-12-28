@@ -14,7 +14,7 @@
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <ApplicationIcon Condition="Exists('Assets/app_ico.ico')">Assets/app_ico.ico</ApplicationIcon>
-        <Version>0.2.0</Version>
+        <Version>0.2.1</Version>
         <InformationalVersion>$(Version)</InformationalVersion>
         <EffectiveRuntimeIdentifier Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</EffectiveRuntimeIdentifier>
         <EffectiveRuntimeIdentifier Condition="'$(EffectiveRuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</EffectiveRuntimeIdentifier>
@@ -90,6 +90,7 @@
     <ItemGroup>
         <PackageReference Include="AwAUI.Desktop.App" Version="0.3.27" />
         <EmbeddedResource Include="Assets/app_icon.png" />
+        <EmbeddedResource Include="Assets/app_icon_macos.png" />
         <EmbeddedResource Include="Styles/Desktop.css" />
         <EmbeddedResource Include="Styles/*.txt" WithCulture="false" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1 - 2026-12-28
+
+### 中文
+- 修复 macOS 应用图标未保留安全边距的问题：`App.cs` 在 macOS 上改为加载带透明安全边距的 `app_icon_macos.png`，避免 AwAUI 的 `setApplicationIconImage:` 用满铺图标覆盖 `App.icns`。
+- 图标描边粗细回调至 `1.1`，与原版视觉重量一致。
+- 校准深浅主题层次配色：侧边栏叠加半透明 `--side-mac`（保留原生毛玻璃并恢复 `#343437` / `#ecf2f6` 明度），标题栏补齐独立 `--toolbar`（深色 `#262626` / 浅色 `#eef2f6`）。
+- 修正更新弹窗及非 macOS 顶栏应用 Logo 的 Flex 缩放与垂直对齐。
+
+### English
+- Fixed macOS Dock icon missing its transparent safe margin: `App.cs` now loads `app_icon_macos.png` on macOS so AwAUI's `setApplicationIconImage:` no longer replaces `App.icns` with the full-bleed Windows/Linux icon.
+- Restored SVG icon stroke width to `1.1` to match the original visual weight.
+- Calibrated light/dark surface hierarchy: added a translucent `--side-mac` tint over macOS vibrancy (`#343437` / `#ecf2f6`) and a distinct `--toolbar` background (`#262626` / `#eef2f6`).
+- Fixed flex shrinking and alignment of the app logo in the update dialog and non-macOS top bar.
+
 ## 0.2.0 - 2026-12-28
 
 ### 中文

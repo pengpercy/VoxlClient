@@ -144,7 +144,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
 
     private Div TopBar() => Region(Box("row topBar",
         Region(Box("row", Toggle(), Tool(Icons.Back, T("GoBack"), () => vm.GoBackCommand.Execute(null)),
-            new Image { Source = ImageSource.FromBitmap(main.Icon!), Width = 18, Height = 18, Alt = "VoxlClient" },
+            new Image { Source = ImageSource.FromBitmap(main.Icon!), Width = 18, Height = 18, Style = "flex-shrink:0", Alt = "VoxlClient" },
             Label("VoxlClient", "heading"))),
         Box("fill"), Box("centerSearch", Search()), Box("fill"), CaptionButtons()), "caption");
 
