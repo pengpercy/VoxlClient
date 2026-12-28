@@ -23,6 +23,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         vm.VisibleHosts.CollectionChanged += Refresh;
         main.Activated += Activated;
         main.Deactivated += Dismiss;
+        main.StateChanged += StateChanged;
         vm.SettingsRequested += Settings;
         vm.DeviceDialogVisibilityChanged += Editor;
         vm.ViewModeChanged += SwitchView;
@@ -33,6 +34,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         vm.VisibleHosts.CollectionChanged -= Refresh;
         main.Activated -= Activated;
         main.Deactivated -= Dismiss;
+        main.StateChanged -= StateChanged;
         vm.SettingsRequested -= Settings;
         vm.DeviceDialogVisibilityChanged -= Editor;
         vm.ViewModeChanged -= SwitchView;
@@ -41,6 +43,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
 
     private void Refresh(object? sender, NotifyCollectionChangedEventArgs e) => Invalidate();
     private void Activated(Window window) => App.Post(() => { Invalidate(); main.Host?.RequestFrame(); });
+    private void StateChanged(Window window) => Invalidate();
     private void Dismiss(Window window)
     {
         _menu = null;
@@ -104,7 +107,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
             Nav(Icons.Star, "Favorites", () => vm.SelectNavCommand.Execute("favorites"), active: vm.IsFavoritesNav),
             Nav(Icons.Monitor, "Devices", () => vm.SelectNavCommand.Execute("devices"), active: vm.IsDevicesNav),
             Nav(Icons.History, "Recent", () => vm.SelectNavCommand.Execute("recent"), active: vm.IsRecentNav));
-        var side = Box(compact ? "side col compact" : "side col",
+        var side = Box("side col",
             Left ? Region(Box("sideCaption"), "caption") : null,
             Left ? Search() : null, nav, Box("fill"), Nav(Icons.Settings, "Settings", Settings, accent: false));
         if (Left) side.Style = FormattableString.Invariant($"width:{_width}px");
@@ -140,10 +143,12 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         return splitter;
     }
 
-    private Node Toggle() => Tool(Icons.Sidebar, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null), iconSize: 21);
+    private Node Toggle() => Left
+        ? Tool(Icons.Sidebar, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null), iconSize: 21)
+        : Tool(Icons.Menu, T("ToggleSidebar"), () => vm.ToggleSidebarCommand.Execute(null), iconSize: 13);
 
     private Div TopBar() => Region(Box("row topBar",
-        Region(Box("row", Toggle(), Tool(Icons.Back, T("GoBack"), () => vm.GoBackCommand.Execute(null)),
+        Region(Box("row", Toggle(), Tool(Icons.ArrowBack, T("GoBack"), () => vm.GoBackCommand.Execute(null), iconSize: 13),
             new Image { Source = ImageSource.FromBitmap(main.Icon!), Width = 18, Height = 18, Style = "flex-shrink:0", Alt = "VoxlClient" },
             Label("VoxlClient", "heading"))),
         Box("fill"), Box("centerSearch", Search()), Box("fill"), CaptionButtons()), "caption");
@@ -186,7 +191,9 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         if (OperatingSystem.IsMacOS()) leftButtons.Style = "left:82px";
         var body = Box("body fill", Navigation(), Workspace(), vm.IsSidebarVisible ? Splitter() : null,
             Left ? Region(leftButtons) : null);
-        var root = Box(OperatingSystem.IsMacOS() ? "root dashboard mac col" : "root dashboard col",
+        var rootCss = OperatingSystem.IsMacOS() ? "root dashboard mac col"
+            : Left ? "root dashboard col" : "root dashboard rightLayout col";
+        var root = Box(RootClass(rootCss, main),
             Left ? null : TopBar(), body, _menu is { } h ? Menu(h) : null,
             vm.IsDeviceDialogOpen || _closingSheet ? Sheet() : null);
         root.OnKeyDownCapture = Shortcut;
@@ -250,8 +257,8 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         {
             if (e.Button != PointerButtons.Right) return;
             _menu = host;
-            _at = new Point(Math.Clamp(e.Position.X, 0, main.ClientSize.Width - 196),
-                Math.Clamp(e.Position.Y, 0, main.ClientSize.Height - 182));
+            _at = new Point(Math.Clamp(e.Position.X, 0, Math.Max(0, main.ClientSize.Width - 150)),
+                Math.Clamp(e.Position.Y, 0, Math.Max(0, main.ClientSize.Height - 155)));
             Invalidate();
         };
         return card;
@@ -268,7 +275,14 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         {
             Class = "menuitem", OnClick = _ => { Dismiss(main); action(); }
         };
-        var menu = Box("menu col", Item(T("Connect"), () => vm.ConnectHostCommand.Execute(h)), Box("separator"),
+        var connected = App.IsSessionOpen(h.Id);
+        var menu = Box("menu col",
+            Item(T(connected ? "Disconnect" : "Connect"), () =>
+            {
+                if (connected) App.CloseSession(h.Id);
+                else vm.ConnectHostCommand.Execute(h);
+            }),
+            Box("separator"),
             Item(T("Edit"), () => vm.OpenEditDeviceDialogCommand.Execute(h)),
             Item(T("Duplicate"), () => vm.DuplicateHostCommand.Execute(h)),
             Item(T("Delete"), () => Delete(h)), Box("separator"),

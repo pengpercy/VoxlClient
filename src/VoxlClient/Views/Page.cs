@@ -46,21 +46,30 @@ internal abstract partial class Page(UiLocalization language, params INotifyProp
         return node;
     }
 
+    protected string RootClass(string css, Window? window = null) =>
+        OperatingSystem.IsLinux() && (window ?? HostWindow) is { WindowState: WindowState.Normal } w &&
+        w.Capabilities.HasFlag(WindowCapabilities.TransparentBackground)
+            ? css + " linuxRounded"
+            : css;
+
     protected Node? CaptionButtons(bool closeOnly = false)
     {
         if (OperatingSystem.IsMacOS()) return null;
-        AwAUI.UI.Button CaptionButton(string glyph, string key, string role, Action click) => new(glyph)
+        var isLinux = OperatingSystem.IsLinux();
+        AwAUI.UI.Button CaptionButton(AwAUI.Svg.SvgDocument glyph, string key, string role, Action click) => new()
         {
             AriaLabel = T(key), Class = "captionButton " + role,
             Attributes = { ["data-window-region"] = role },
+            Children = [Icon(glyph, isLinux ? 10 : 11)],
             OnClick = _ => click()
         };
-        var minimize = CaptionButton("−", "Minimize", "minimize", () => HostWindow?.Minimize());
-        var maximize = CaptionButton("□", "Maximize", "maximize", () => HostWindow?.ToggleMaximize());
-        var close = CaptionButton("×", "Close", "close", () => HostWindow?.Close());
-        if (closeOnly) return Box("captionButtons", close);
+        var maximized = HostWindow?.WindowState == WindowState.Maximized;
+        var minimize = CaptionButton(Icons.WinMinimize, "Minimize", "minimize", () => HostWindow?.Minimize());
+        var maximize = CaptionButton(maximized ? Icons.WinRestore : Icons.WinMaximize, "Maximize", "maximize", () => HostWindow?.ToggleMaximize());
+        var close = CaptionButton(Icons.WinClose, "Close", "close", () => HostWindow?.Close());
+        if (closeOnly) return Box(isLinux ? "captionButtons linux" : "captionButtons", close);
         return DesktopWindowChrome.Left ? Box("captionButtons linux", close, minimize, maximize)
-            : Box(OperatingSystem.IsLinux() ? "captionButtons linux" : "captionButtons", minimize, maximize, close);
+            : Box(isLinux ? "captionButtons linux" : "captionButtons", minimize, maximize, close);
     }
 
     protected Div TitleBar(string title, bool closeOnly = false)

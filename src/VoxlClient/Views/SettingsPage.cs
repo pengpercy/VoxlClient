@@ -17,7 +17,7 @@ internal sealed partial class SettingsPage(MainWindowViewModel vm) : Page(vm.Loc
                 Class = "setting", IsChecked = value, IsCheckedChanged = v => change(v == true),
                 Children = [new Text(T(label))]
             };
-        return Box("root col settings", TitleBar(T("Settings")),
+        return Box(RootClass("root col settings"), TitleBar(T("Settings")),
             Box("fill scroll preferences",
                 Label(T("Appearance"), "sectionTitle"),
                 Box("groupBox", Choice("InterfaceLanguage", [T("System"), "简体中文", "English"], s.Language, x => s.Language = x),
@@ -49,7 +49,7 @@ internal sealed partial class UpdatePage(UpdateViewModel vm, UiLocalization loc)
             vm.ShowCancel && vm.CanCancel ? Btn(T("Cancel"), () => vm.CancelUpdateCommand.Execute(null)) : null,
             vm.ShowInstallAndRelaunch ? Btn(T("UpdateInstallAndRelaunch"), () => vm.InstallAndRelaunchCommand.Execute(null), true) : null,
             vm.ShowDismiss ? Btn(T("UpdateOk"), () => vm.DismissCommand.Execute(null), true) : null);
-        return Box("root col settings", TitleBar(vm.WindowTitle, true),
+        return Box(RootClass("root col settings"), TitleBar(vm.WindowTitle, true),
             Box(prompt ? "row update fill scroll" : "row update updateCompact fill",
                 new Image { Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!), Width = 56, Height = 56,
                     Style = prompt ? "flex-shrink:0;align-self:flex-start" : "flex-shrink:0;align-self:center", Alt = "VoxlClient" },

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.2 - 2026-12-28
+
+### 中文
+- **Linux 窗口外观全面对齐原版**：自绘 `24×24` 圆形矢量 SVG 窗口按钮（最小化 / 最大化 / 关闭）；启用 `TransparentBackground` 并将 `:root[data-aw-fluent]` 设为透明，修复圆角外侧被默认底色填满的问题；调整窗口四角为 `8px` 圆角并搭配柔和阴影（`0 3px 10px rgba(0,0,0,.18)`），无合成器或最大化时自动保持直角。
+- **右置按钮布局（Linux / Windows）优化**：顶栏与侧栏背景融为一体，右侧正文区域左上角恢复 `12px` 圆角与分隔线；顶栏左上角改用汉堡菜单与返回箭头图标。
+- **侧边栏折叠动画修复**：`.rail .side` 固定锚定 `left: 0` 并保持固定左内边距，彻底消除收起侧边栏时图标闪烁并从右往左回滑的问题。
+- **Windows 窗口按钮与顶栏优化**：清零 `.captionButton` 默认圆角并移除间隙，改为锐利 `1px` 细线矢量图标，最大化状态切换为双矩形叠加还原图标（`WinRestore`），保留原生 `HTMAXBUTTON` 区域以支持 Win11 Snap Layouts；顶栏高度调整为 `42px`。
+- **右键菜单改进**：恢复紧凑尺寸（`min-width: 116px`、`height: 24px`、`font-size: 12px`）；「连接 / 断开连接」项根据当前会话状态动态切换并支持直接关闭对应会话窗口。
+
+### English
+- **Linux window chrome parity**: replaced Unicode caption glyphs with crisp `24×24` circular SVG window buttons; enabled `TransparentBackground` and cleared `:root[data-aw-fluent]` background so rounded corners cut cleanly; tuned window corners to `8px` with a soft shadow (`0 3px 10px rgba(0,0,0,.18)`), gracefully falling back to square edges when uncomposited or maximized.
+- **Right-button layout (Linux / Windows)**: unified top bar and sidebar background, restored the `12px` rounded top-left corner and hairline border on the workspace pane, and switched the top-left icons to a hamburger menu and arrow back.
+- **Sidebar collapse animation fix**: pinned `.rail .side` to `left: 0` with constant horizontal padding so nav icons stay stationary instead of jumping and sliding back when collapsing.
+- **Windows caption buttons & title bar**: removed default border radius and gaps for flush sharp-cornered buttons, added crisp `1px` SVG glyphs with overlapping-square restore icon (`WinRestore`) when maximized, kept native `HTMAXBUTTON` hit-test regions for Win11 Snap Layouts, and increased top bar height to `42px`.
+- **Context menu polish**: restored compact sizing (`min-width: 116px`, `24px` rows, `12px` font) and made Connect / Disconnect dynamic based on active session state.
+
 ## 0.2.1 - 2026-12-28
 
 ### 中文

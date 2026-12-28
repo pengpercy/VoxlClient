@@ -14,7 +14,15 @@ public sealed class App : Application
 {
     internal static SingleInstanceService? SingleInstance;
     internal static DesktopApplicationLifetime Desktop => (DesktopApplicationLifetime)Current!.Lifetime!;
+    private static readonly Dictionary<string, Window> Sessions = new(StringComparer.OrdinalIgnoreCase);
     private static SynchronizationContext? _context;
+
+    internal static bool IsSessionOpen(string hostId) => Sessions.ContainsKey(hostId);
+    internal static void CloseSession(string hostId)
+    {
+        if (Sessions.TryGetValue(hostId, out var session) && !session.IsClosed)
+            session.Close();
+    }
     private static readonly Lazy<AwAUI.Graphics.Bitmap> Icon = new(() =>
     {
         var resource = OperatingSystem.IsMacOS()
@@ -34,7 +42,8 @@ public sealed class App : Application
             Title = title, Size = new Size((float)width, (float)height), Icon = Icon.Value,
             StartupLocation = caption is 44 or 38 ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
             Decorations = caption == 0 ? WindowDecorations.System : WindowDecorations.ExtendClientArea,
-            Backdrop = caption == 48 && OperatingSystem.IsMacOS() ? WindowBackdrop.Vibrancy : WindowBackdrop.None
+            Backdrop = caption == 48 && OperatingSystem.IsMacOS() ? WindowBackdrop.Vibrancy : WindowBackdrop.None,
+            TransparentBackground = caption > 0 && OperatingSystem.IsLinux()
         });
         if (caption > 0) MacTitleBarInsets.AttachTrafficLightsCentering(window, caption);
         return window;
@@ -77,10 +86,9 @@ public sealed class App : Application
             if (settings.CheckOnStartup)
                 _ = UpdateWindowService.CheckAutomaticallyAsync(vm.Preferences, vm.Localization, window);
         };
-        var sessions = new Dictionary<string, Window>(StringComparer.OrdinalIgnoreCase);
         main.ClosingRequested += e =>
         {
-            if (e.IsProgrammatic || sessions.Count == 0) return;
+            if (e.IsProgrammatic || Sessions.Count == 0) return;
             e.Cancel = true;
             main.Hide();
         };
@@ -96,16 +104,16 @@ public sealed class App : Application
         };
         vm.OpenSessionRequested += host =>
         {
-            if (sessions.TryGetValue(host.Id, out var existing))
+            if (Sessions.TryGetValue(host.Id, out var existing))
             {
                 Restore(existing);
                 return;
             }
             var session = SessionPage.Open(vm, host, main);
-            sessions.Add(host.Id, session);
+            Sessions.Add(host.Id, session);
             session.Closed += _ =>
             {
-                sessions.Remove(host.Id);
+                Sessions.Remove(host.Id);
                 Post(() => { if (!main.IsClosed) Restore(main); });
             };
         };
