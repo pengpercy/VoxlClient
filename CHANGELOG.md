@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.4 - 2026-12-28
+
+### 中文
+- 设备卡片和列表行的悬停边框加粗至 2 像素，保持内容位置不变。
+- macOS 窗口材质跟随应用主题，改善系统深色、应用浅色时侧边栏偏暗的问题。
+- 固定图标、样式和语言资源名称，修复部分 macOS 安装包启动时闪退的问题，并在打包前检查资源。
+
+### English
+- Thicken hover borders on device cards and list rows to 2 px without shifting their contents.
+- Match macOS window material to the app theme so the light sidebar stays light in system dark mode.
+- Fix a startup crash in affected macOS builds by giving embedded resources stable names and checking them before packaging.
+
 ## 0.2.3 - 2026-12-28
 
 ### 中文
