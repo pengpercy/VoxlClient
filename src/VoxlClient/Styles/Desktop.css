@@ -56,7 +56,7 @@
 .caption { justify-content:center; height:44px; }
 .caption.small { height:38px; }
 .captionTitle { font-size:14px; font-weight:600; pointer-events:none; }
-.captionLeft,.captionRight { position:absolute; top:0; }
+.captionLeft,.captionRight { position:absolute; top:0; bottom:0; display:flex; align-items:center; }
 .captionLeft { left:0; }
 .captionRight { right:0; }
 .captionButton,.tool,.nav,.tab,.menuitem { border:none; padding:0; background:transparent; color:inherit; cursor:pointer; }

@@ -5,10 +5,12 @@
 ### 中文
 - 升级 **`AwAUI.Desktop.App`** 至 **`0.3.29`**，包含 Win32 顶部缩放热区不再抢占窗口按钮（#289）、最大化 DPI 缝隙修复（#229）、Win32 拖放 COM 生命周期修复（#294）与 NativeAOT `PublishAot` 范围收敛（#288）。
 - 在右置按钮布局（Windows / Linux）恢复原版顶部极光渐变背景（`HeaderBrush` + 半透明 `--workspace`），并柔和延伸至整个窗口及正文区域。
+- 修复 Linux 设置窗口与更新窗口顶部圆形窗口按钮偏上贴顶的问题，改为垂直居中对齐。
 
 ### English
 - Upgraded **`AwAUI.Desktop.App`** to **`0.3.29`**, bringing fixes for Win32 top resize border vs caption buttons (#289), maximized DPI gap (#229), Win32 drag-drop COM lifetime (#294), and scoped NativeAOT `PublishAot` propagation (#288).
 - Restored the signature Aurora gradient backdrop (`HeaderBrush` + translucent `--workspace`) on right-button layouts (Windows / Linux), softly extending across the title bar, sidebar, and workspace body.
+- Fixed vertical centering of Linux circular window buttons in the Settings and Update window title bars.
 
 ## 0.2.4 - 2026-12-28
 
