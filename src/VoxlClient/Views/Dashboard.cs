@@ -194,6 +194,7 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         var rootCss = OperatingSystem.IsMacOS() ? "root dashboard mac col"
             : Left ? "root dashboard col" : "root dashboard rightLayout col";
         var root = Box(RootClass(rootCss, main),
+            Left ? null : Box("headerWash", Box("headerFade")),
             Left ? null : TopBar(), body, _menu is { } h ? Menu(h) : null,
             vm.IsDeviceDialogOpen || _closingSheet ? Sheet() : null);
         root.OnKeyDownCapture = Shortcut;
