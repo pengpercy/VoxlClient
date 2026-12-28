@@ -62,8 +62,11 @@ public sealed class App : Application
         Desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         void ApplyTheme(Window window)
         {
+            var theme = Math.Clamp(settings.Theme, 0, 2);
+            // The translucent sidebar blends with AppKit's appearance behind the Fluent surface.
+            if (OperatingSystem.IsMacOS()) window.Theme = (WindowTheme)theme;
             if (window.Host is { } host)
-                FluentTheme.SetVariant(host.Root, (FluentThemeVariant)Math.Clamp(settings.Theme, 0, 2));
+                FluentTheme.SetVariant(host.Root, (FluentThemeVariant)theme);
         }
         Desktop.WindowOpened += ApplyTheme;
         if (OperatingSystem.IsMacOS())
