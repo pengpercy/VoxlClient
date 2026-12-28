@@ -13,6 +13,15 @@ case "$RUNTIME" in
     *) echo "Unknown runtime $RUNTIME"; exit 1;;
 esac
 
+# Check both slices before packaging, including the one this Mac cannot run.
+# NativeAOT embeds the resource manifest names as UTF-8 in the executable.
+for resource in Assets.app_icon.png Assets.app_icon_macos.png Styles.Desktop.css Styles.Strings.en.txt Styles.Strings.zh.txt; do
+    if ! LC_ALL=C grep -aFq "VoxlClient.$resource" VoxlClient/VoxlClient; then
+        echo "Missing embedded resource VoxlClient.$resource in $RUNTIME" >&2
+        exit 1
+    fi
+done
+
 rm -rf VoxlClient.app
 mkdir -p VoxlClient.app/Contents/MacOS
 mkdir -p VoxlClient.app/Contents/Resources

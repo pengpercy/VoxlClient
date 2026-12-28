@@ -89,10 +89,10 @@
 
     <ItemGroup>
         <PackageReference Include="AwAUI.Desktop.App" Version="0.3.27" />
-        <EmbeddedResource Include="Assets/app_icon.png" />
-        <EmbeddedResource Include="Assets/app_icon_macos.png" />
-        <EmbeddedResource Include="Styles/Desktop.css" />
-        <EmbeddedResource Include="Styles/*.txt" WithCulture="false" />
+        <EmbeddedResource Include="Assets/app_icon.png" LogicalName="VoxlClient.Assets.app_icon.png" />
+        <EmbeddedResource Include="Assets/app_icon_macos.png" LogicalName="VoxlClient.Assets.app_icon_macos.png" />
+        <EmbeddedResource Include="Styles/Desktop.css" LogicalName="VoxlClient.Styles.Desktop.css" />
+        <EmbeddedResource Include="Styles/*.txt" LogicalName="VoxlClient.Styles.%(Filename).txt" WithCulture="false" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     </ItemGroup>
 
