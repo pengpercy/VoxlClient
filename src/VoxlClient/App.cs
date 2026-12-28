@@ -63,12 +63,29 @@ public sealed class App : Application
         void ApplyTheme(Window window)
         {
             var theme = Math.Clamp(settings.Theme, 0, 2);
-            // The translucent sidebar blends with AppKit's appearance behind the Fluent surface.
-            if (OperatingSystem.IsMacOS()) window.Theme = (WindowTheme)theme;
+            if (OperatingSystem.IsMacOS())
+            {
+                // When following system, resolve AppleInterfaceStyle explicitly because
+                // NSApp.effectiveAppearance can report Aqua during startup or with vibrancy.
+                var effective = theme == 0
+                    ? (MacAppearance.IsSystemDark() ? 2 : 1)
+                    : theme;
+                window.Theme = (WindowTheme)effective;
+                if (window.Host is { } macHost)
+                    FluentTheme.SetVariant(macHost.Root, (FluentThemeVariant)effective);
+                return;
+            }
             if (window.Host is { } host)
                 FluentTheme.SetVariant(host.Root, (FluentThemeVariant)theme);
         }
         Desktop.WindowOpened += ApplyTheme;
+        if (OperatingSystem.IsMacOS())
+        {
+            Desktop.ActiveWindowChanged += w =>
+            {
+                if (w != null && settings.Theme == 0) ApplyTheme(w);
+            };
+        }
         if (OperatingSystem.IsMacOS())
         {
             void RefreshMenu() => MacMenus.Install(Platform.MenuBar, Desktop.ActiveWindow ?? main, vm);

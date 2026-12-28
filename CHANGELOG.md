@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.6 - 2026-12-28
+
+### 中文
+- 修复 macOS「跟随系统」主题误判为浅色的问题：新增 `MacAppearance.IsSystemDark()` 直接读取 `NSUserDefaults` 中的 `AppleInterfaceStyle`，避免启动早期或毛玻璃窗口下 `NSApp.effectiveAppearance` 返回过时状态，并在窗口激活时自动复查。
+- 修复设备列表右键打开菜单时选中/悬停绿色边框消失的问题：菜单打开期间为对应卡片/列表行保留 `2px` `#508252` 高亮边框（`.menuOpen`）。
+
+### English
+- Fixed macOS "Follow System" theme misreporting Light mode when Dark mode is active: added `MacAppearance.IsSystemDark()` reading `AppleInterfaceStyle` directly from `NSUserDefaults` and re-checking on window activation.
+- Kept the `2px` `#508252` highlight border visible on the target device card/list row while its context menu is open (`.menuOpen`).
+
 ## 0.2.5 - 2026-12-28
 
 ### 中文

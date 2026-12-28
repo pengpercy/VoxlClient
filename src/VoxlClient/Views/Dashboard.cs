@@ -237,14 +237,15 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
     {
         var image = host.Thumbnail is { } source
             ? new Image { Class = "preview", Source = source, Alt = host.Name } : null;
-        var card = grid ? Box("tile",
+        var active = ReferenceEquals(_menu, host) ? " menuOpen" : "";
+        var card = grid ? Box("tile" + active,
             image ?? (Node)Label(host.Address, "placeholder clip"), Box("shade"), Label(host.Name, "alias clip"),
             host.IsFavorite ? Box("badge", Icon(Icons.FilledStar, 15)) : null,
             Box("actions row", Tool(Icons.Edit, T("Edit"), () => vm.OpenEditDeviceDialogCommand.Execute(host)),
                 Tool(Icons.Trash, T("Delete"), () => Delete(host)),
                 Tool(host.IsFavorite ? Icons.FilledStar : Icons.Star, host.FavoriteMenuLabel, () => vm.ToggleFavoriteCommand.Execute(host))),
             Box("ring"))
-            : Box("listItem row", Box("miniature", image),
+            : Box("listItem row" + active, Box("miniature", image),
                 Box("fill col details", Label(host.Name, "clip heading"), Label(host.Address, "clip muted")),
                 Label(host.LastConnectedText, "muted"));
         card.Key = host.Id;
