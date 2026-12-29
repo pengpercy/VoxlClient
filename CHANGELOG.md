@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.12 - 2026-12-30
+
+### 中文
+- 窗口按钮位于右侧时，主窗口标题栏高度和收起后的侧边栏宽度从 44px 缩至 40px。搜索框和导航图标保持原有大小并重新居中。
+
+### English
+- When window controls are on the right, the main title bar height and collapsed sidebar width now measure 40 px instead of 44 px. The search field and navigation icons keep their original sizes and are centered in the new layout.
+
 ## 0.2.11 - 2026-12-30
 
 ### 中文
