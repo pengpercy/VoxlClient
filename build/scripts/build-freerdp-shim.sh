@@ -101,6 +101,10 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     CMAKE_ARGS+=(-DOPENSSL_ROOT_DIR="$OPENSSL_DIR" -DCMAKE_INSTALL_NAME_DIR=@rpath)
     if [[ -n "$OSX_ARCH" ]]; then
         CMAKE_ARGS+=(-DCMAKE_OSX_ARCHITECTURES="$OSX_ARCH")
+        HOST_ARCH="$(uname -m)"
+        if [[ "$OSX_ARCH" != "$HOST_ARCH" ]]; then
+            CMAKE_ARGS+=(-DCMAKE_SYSTEM_PROCESSOR="$OSX_ARCH" -DWITH_SIMD=OFF)
+        fi
     fi
 fi
 
