@@ -50,17 +50,14 @@ public static class MacTitleBarInsets
     [DllImport(ObjcLib, EntryPoint = "objc_msgSend_stret")]
     private static extern void objc_msgSend_stret(out CGRect ret, IntPtr receiver, IntPtr selector);
 
+    private static readonly Dictionary<Window, double> AttachedHeights = new();
+
     public static void AttachTrafficLightsCentering(Window window, double titleBarHeight = 48)
     {
         if (!OperatingSystem.IsMacOS()) return;
 
-        void Recenter()
-        {
-            if (window.WindowState == WindowState.FullScreen) return;
-            var handle = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-            if (handle == IntPtr.Zero) return;
-            TryCenterTrafficLights(handle, titleBarHeight);
-        }
+        AttachedHeights[window] = titleBarHeight;
+        void Recenter() => RecenterTrafficLights(window, titleBarHeight);
 
         window.Opened += w =>
         {
@@ -74,11 +71,23 @@ public static class MacTitleBarInsets
             };
         };
         window.Activated += _ => Recenter();
+        window.Closed += w => AttachedHeights.Remove(w);
         window.StateChanged += async w =>
         {
             await Task.Delay(400);
             if (!w.IsClosed) Recenter();
         };
+    }
+
+    public static void RecenterTrafficLights(Window window, double? titleBarHeight = null)
+    {
+        if (!OperatingSystem.IsMacOS() || window.IsClosed || window.WindowState == WindowState.FullScreen)
+            return;
+        var height = titleBarHeight ?? (AttachedHeights.TryGetValue(window, out var h) ? h : 0);
+        if (height <= 0) return;
+        var handle = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero) return;
+        TryCenterTrafficLights(handle, height);
     }
 
     public static bool TryCenterTrafficLights(IntPtr nsWindowHandle, double titleBarHeight)

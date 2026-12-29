@@ -73,6 +73,11 @@ public sealed class App : Application
                 window.Theme = (WindowTheme)effective;
                 if (window.Host is { } macHost)
                     FluentTheme.SetVariant(macHost.Root, (FluentThemeVariant)effective);
+                // Changing NSWindow.appearance causes AppKit to re-layout NSTitlebarContainerView
+                // and reset traffic-light Y coordinates; recenter immediately and after layout.
+                MacTitleBarInsets.RecenterTrafficLights(window);
+                Post(() => MacTitleBarInsets.RecenterTrafficLights(window));
+                _ = Task.Delay(80).ContinueWith(_ => Post(() => MacTitleBarInsets.RecenterTrafficLights(window)));
                 return;
             }
             if (window.Host is { } host)

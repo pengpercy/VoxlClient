@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.7 - 2026-12-29
+
+### 中文
+- 修复 macOS 切换主题后窗口左上角红黄绿交通灯按钮可能上移、与侧边栏切换按钮不在同一水平线的问题：在 `App.ApplyTheme` 更新窗口外观后立即及布局后（`Post` + `80ms`）调用 `MacTitleBarInsets.RecenterTrafficLights` 重新居中对齐。
+
+### English
+- Fixed macOS traffic-light window buttons shifting upward and losing alignment with the sidebar toggle button after theme changes by calling `MacTitleBarInsets.RecenterTrafficLights` immediately and after AppKit re-layout (`Post` + `80ms`) in `App.ApplyTheme`.
+
 ## 0.2.6 - 2026-12-28
 
 ### 中文
