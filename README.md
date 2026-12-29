@@ -46,6 +46,12 @@ The branch retains the macOS, Windows and Linux build configurations. The Native
 
 ---
 
+## Update downloads
+
+VoxlClient fetches version information and SHA-256 digests directly from GitHub. Before downloading an update with a digest, it requests the network exit country from `ipinfo.io/country`. The client does not store your IP address. A VPN or proxy may change the reported country.
+
+For `CN`, downloads try `githubproxy.cc`, then `ghfast.top`, then GitHub. A timeout, download error, or checksum mismatch triggers the next source. Other regions, failed country lookups, and downloads without a digest go directly to GitHub.
+
 ## Keyboard Shortcuts
 
 | Shortcut (macOS / Windows & Linux) | Action |
