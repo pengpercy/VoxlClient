@@ -16,7 +16,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public UpdateSettingsService Preferences { get; } = new();
     public UpdateSettings Settings => Preferences.Settings;
-    public bool CanAutoInstall => !OperatingSystem.IsLinux() || UpdateApplier.IsLinuxAppImage;
+    public bool CanAutoInstall => UpdateApplier.CanAutoInstall;
     public string Version => "VoxlClient " + AppVersionProvider.GetCurrentVersion();
     private readonly Stack<string> _history = new();
 

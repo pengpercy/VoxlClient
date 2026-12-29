@@ -68,9 +68,9 @@
 .captionButton:hover { background:var(--hover); color:var(--ink); }
 .captionButton.close:hover,.captionButtons.linux .captionButton.close:hover { background:#c42b1c; color:white; }
 .linuxRounded { margin:8px; width:calc(100% - 16px); height:calc(100% - 16px); border-radius:8px; overflow:hidden; border:1px solid var(--line); box-shadow:0 3px 10px rgba(0,0,0,.18); }
-.topBar { height:42px; padding-left:6px; }
-.topBar .captionButton { height:42px; }
-.rightLayout { background:var(--canvas); }
+.topBar { height:var(--rail-size); padding-left:6px; }
+.topBar .captionButton { height:var(--rail-size); }
+.rightLayout { --rail-size:44px; background:var(--canvas); }
 .headerWash { position:absolute; inset:0; background:var(--header); pointer-events:none; z-index:0; }
 .headerFade { position:absolute; inset:0; background:var(--header-fade); pointer-events:none; }
 .rightLayout .topBar,.rightLayout .body { position:relative; z-index:1; }
@@ -79,14 +79,14 @@
 .rightLayout .sideHost { background:transparent; }
 .rightLayout .workspace { background:var(--workspace); border-radius:12px 0 0 0; border-left:1px solid var(--line); border-top:1px solid var(--line); overflow:hidden; }
 .rightLayout .toolbar { background:transparent; border-bottom:none; }
-.centerSearch { position:absolute; top:7px; left:50%; width:240px; transform:translateX(-50%); }
+.centerSearch { position:absolute; top:8px; left:50%; width:240px; transform:translateX(-50%); }
 .dashboard,.workspace,.settings { gap:0; overflow:hidden; }
 .mac { background:transparent; }
 .mac .side { background:transparent; }
 .mac .sideHost { background:var(--side-mac); }
 .body { position:relative; align-items:stretch; }
 .sideHost { position:relative; flex-shrink:0; overflow:hidden; background:var(--side); transition:width 220ms ease-out; }
-.sideHost.rail { transition-duration:160ms; }
+.sideHost.rail { width:var(--rail-size); transition-duration:160ms; }
 .sideHost.sizing { transition:none; }
 .side { position:absolute; top:0; right:0; height:100%; width:100%; padding:0 12px 14px; gap:12px; border-right:1px solid var(--line); }
 .sideCaption { margin:0 -12px -4px; }

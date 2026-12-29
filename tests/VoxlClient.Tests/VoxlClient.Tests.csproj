@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Compile Include="../../src/VoxlClient/Views/ToolbarDock.cs" Link="ToolbarDock.cs" />
+    <Compile Include="../../src/VoxlClient/Services/LinuxUpdate.cs" Link="LinuxUpdate.cs" />
     <ProjectReference Include="..\..\src\VoxlClient.Core\VoxlClient.Core.csproj" />
   </ItemGroup>
 

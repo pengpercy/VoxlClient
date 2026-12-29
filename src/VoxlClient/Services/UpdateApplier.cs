@@ -15,18 +15,17 @@ public static class UpdateApplier
 
     public static async Task<string> PrepareAsync(string downloadedFilePath, IProgress<double> progress, CancellationToken cancellationToken)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            if (LinuxUpdate.Format == LinuxFormat.AppImage)
+                File.SetUnixFileMode(downloadedFilePath, File.GetUnixFileMode(downloadedFilePath) | UnixFileMode.UserExecute);
+            progress.Report(1);
+            return downloadedFilePath;
+        }
+
         var stagingDir = Path.Combine(UpdaterDirectory, "staged");
         if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
         Directory.CreateDirectory(stagingDir);
-
-        if (OperatingSystem.IsLinux())
-        {
-            var appImage = Path.Combine(stagingDir, Path.GetFileName(downloadedFilePath));
-            File.Copy(downloadedFilePath, appImage, true);
-            File.SetUnixFileMode(appImage, File.GetUnixFileMode(appImage) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-            progress.Report(1);
-            return appImage;
-        }
 
         if (downloadedFilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
@@ -52,8 +51,7 @@ public static class UpdateApplier
         return entries.Count == 1 && Directory.Exists(entries[0]) ? entries[0] : stagingDir;
     }
 
-    public static bool IsLinuxAppImage =>
-        OperatingSystem.IsLinux() && !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("APPIMAGE"));
+    public static bool CanAutoInstall => !OperatingSystem.IsLinux() || LinuxUpdate.Supported;
 
     public static bool TryInstallAndRelaunch(string stagedPath)
     {
@@ -223,7 +221,7 @@ public static class UpdateApplier
         var appImagePath = Environment.GetEnvironmentVariable("APPIMAGE");
         if (string.IsNullOrWhiteSpace(appImagePath)) return false;
 
-        var scriptPath = Path.Combine(UpdaterDirectory, "apply_update.sh");
+        var scriptPath = Path.Combine(Path.GetDirectoryName(stagedAppImage)!, "apply_update.sh");
         var sb = new StringBuilder();
         sb.AppendLine("#!/bin/bash");
         sb.AppendLine($"PID={Environment.ProcessId}");
@@ -231,7 +229,8 @@ public static class UpdateApplier
         sb.AppendLine($"TARGET_APPIMAGE='{QuoteForSh(appImagePath)}'");
         sb.AppendLine("while kill -0 \"$PID\" 2>/dev/null; do sleep 0.5; done");
         sb.AppendLine("mv -f \"$NEW_APPIMAGE\" \"$TARGET_APPIMAGE\" || exit 1");
-        sb.AppendLine("chmod +x \"$TARGET_APPIMAGE\"");
+        sb.AppendLine("rm -f -- \"$0\"");
+        sb.AppendLine("rmdir -- \"$(dirname -- \"$0\")\"");
         sb.AppendLine("\"$TARGET_APPIMAGE\" >/dev/null 2>&1 &");
         File.WriteAllText(scriptPath, sb.ToString(), new UTF8Encoding(false));
 
@@ -241,7 +240,7 @@ public static class UpdateApplier
             ArgumentList = { scriptPath },
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = UpdaterDirectory
+            WorkingDirectory = "/"
         });
         return true;
     }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.10 - 2026-12-29
+
+### 中文
+- Linux 的 DEB 和 RPM 安装版支持应用内更新。客户端会匹配安装格式和处理器架构，校验下载包，并在安装时请求系统授权。旧版用户需先手动安装本版。
+- 窗口按钮位于右侧时，主窗口标题栏高度与收起后的侧边栏宽度统一为 44 px。
+
+### English
+- DEB and RPM installations now support in-app updates. VoxlClient selects the matching package and architecture, verifies the download, and requests system authorization to install. Users of older DEB and RPM versions need to install this release manually.
+- When window controls are on the right, the main title bar and collapsed sidebar now share the same 44 px dimension.
+
 ## 0.2.9 - 2026-12-29
 
 ### 中文

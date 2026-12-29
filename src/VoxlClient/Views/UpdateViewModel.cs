@@ -14,7 +14,8 @@ public enum UpdateStage
     Failed,
     Downloading,
     Extracting,
-    ReadyToInstall
+    ReadyToInstall,
+    Installing
 }
 
 public partial class UpdateViewModel : ObservableObject
@@ -24,6 +25,8 @@ public partial class UpdateViewModel : ObservableObject
     private readonly UiLocalization? _loc;
     private CancellationTokenSource? _cts;
     private string? _stagedUpdatePath;
+    private string? _linuxUpdateDir;
+    private string? _digest;
 
     public UpdateViewModel() : this(null, null)
     {
@@ -57,7 +60,7 @@ public partial class UpdateViewModel : ObservableObject
     [ObservableProperty]
     private bool _autoInstallUpdates;
 
-    public bool CanAutoInstall => !OperatingSystem.IsLinux() || UpdateApplier.IsLinuxAppImage;
+    public bool CanAutoInstall => UpdateApplier.CanAutoInstall;
     public string InstallButtonText => CanAutoInstall
         ? Text("UpdateInstall", "Install Update")
         : Text("UpdateOpenRelease", "Open Download Page");
@@ -68,9 +71,9 @@ public partial class UpdateViewModel : ObservableObject
 
     public bool IsPromptMode => Stage == UpdateStage.Available;
     public bool IsProgressMode => !IsPromptMode;
-    public bool IsIndeterminate => Stage == UpdateStage.Checking;
+    public bool IsIndeterminate => Stage is UpdateStage.Checking or UpdateStage.Installing;
     public bool ShowCancel => Stage is UpdateStage.Checking or UpdateStage.Downloading or UpdateStage.Extracting;
-    public bool CanCancel => Stage != UpdateStage.Extracting;
+    public bool CanCancel => Stage is not (UpdateStage.Extracting or UpdateStage.Installing);
     public bool ShowInstallAndRelaunch => Stage == UpdateStage.ReadyToInstall;
     public bool ShowDismiss => Stage is UpdateStage.UpToDate or UpdateStage.Failed;
 
@@ -88,6 +91,7 @@ public partial class UpdateViewModel : ObservableObject
         UpdateStage.Checking => Text("UpdateStageChecking", "Checking for updates…"),
         UpdateStage.Downloading => Text("UpdateStageDownloading", "Downloading update…"),
         UpdateStage.Extracting => Text("UpdateStageExtracting", "Extracting update…"),
+        UpdateStage.Installing => Text("UpdateStageInstalling", "Installing update…"),
         UpdateStage.ReadyToInstall => Text("UpdateStageReady", "Ready to Install"),
         UpdateStage.UpToDate => Text("UpdateStageUpToDate", "You're up to date!"),
         UpdateStage.Failed => Text("UpdateStageFailed", "Update Failed"),
@@ -144,12 +148,16 @@ public partial class UpdateViewModel : ObservableObject
             Stage = UpdateStage.Downloading;
             Progress = 0;
             DetailText = string.Empty;
-            var updateDir = Path.Combine(Path.GetTempPath(), "VoxlClient", "updates", NewVersion);
+            _digest = asset.Digest;
+            var updateDir = OperatingSystem.IsLinux()
+                ? (_linuxUpdateDir = Directory.CreateTempSubdirectory("VoxlClient-update-").FullName)
+                : Path.Combine(Path.GetTempPath(), "VoxlClient", "updates", NewVersion);
             Directory.CreateDirectory(updateDir);
             var downloadPath = Path.Combine(updateDir, asset.Name);
 
             var downloadProgress = new Progress<(long Received, long Total)>(p =>
             {
+                if (Stage != UpdateStage.Downloading) return;
                 Progress = p.Total > 0 ? (double)p.Received / p.Total : 0;
                 DetailText = p.Total > 0
                     ? $"{FormatSize(p.Received)} / {FormatSize(p.Total)}"
@@ -157,6 +165,7 @@ public partial class UpdateViewModel : ObservableObject
             });
             await new UpdateService().DownloadUpdateAsync(asset, downloadPath, downloadProgress, cts.Token);
 
+            cts.Token.ThrowIfCancellationRequested();
             Stage = UpdateStage.Extracting;
             Progress = 0;
             DetailText = string.Empty;
@@ -174,6 +183,10 @@ public partial class UpdateViewModel : ObservableObject
         {
             Fail(ex);
             return false;
+        }
+        finally
+        {
+            if (Stage != UpdateStage.ReadyToInstall) CleanLinuxDownload();
         }
     }
 
@@ -219,32 +232,59 @@ public partial class UpdateViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void InstallAndRelaunch()
+    private async Task InstallAndRelaunch()
     {
-        // Package-managed Linux installations must be updated through their package manager.
-        if (!CanAutoInstall)
+        if (Stage != UpdateStage.ReadyToInstall || _stagedUpdatePath is null) return;
+        if (LinuxUpdate.IsPackage)
         {
-            if (UpdateApplier.TryOpenReleasePage(Release.HtmlUrl))
-                CloseRequested?.Invoke(this, EventArgs.Empty);
-            else
+            Stage = UpdateStage.Installing;
+            DetailText = Text("UpdateAuthorize", "Approve the system prompt to install the package.");
+            try
             {
-                DetailText = Text("UpdateStatusOpenReleaseFailed", "Could not open the release page.");
-                Stage = UpdateStage.Failed;
+                if (!await LinuxUpdate.InstallAsync(_stagedUpdatePath, _digest))
+                {
+                    DetailText = Text("UpdatePackageFailed", "Package verification or installation failed, or authorization was cancelled.");
+                    Stage = UpdateStage.Failed;
+                    return;
+                }
             }
-            return;
+            catch (Exception ex)
+            {
+                Fail(ex);
+                return;
+            }
+            finally
+            {
+                CleanLinuxDownload();
+            }
         }
-
-        if (_stagedUpdatePath is null || !UpdateApplier.TryInstallAndRelaunch(_stagedUpdatePath))
+        else if (!UpdateApplier.TryInstallAndRelaunch(_stagedUpdatePath))
         {
             DetailText = Text("UpdateStatusFailed", "Update failed.");
             Stage = UpdateStage.Failed;
             return;
         }
 
+        // The detached AppImage updater now owns the download directory.
+        _linuxUpdateDir = null;
         App.Desktop.Shutdown();
     }
 
-    public void Cancel() => _cts?.Cancel();
+    public void Cancel()
+    {
+        if (Stage == UpdateStage.Installing) return;
+        _cts?.Cancel();
+        if (Stage != UpdateStage.Downloading) CleanLinuxDownload();
+    }
+
+    private void CleanLinuxDownload()
+    {
+        if (_linuxUpdateDir is not { } dir) return;
+        try { Directory.Delete(dir, true); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        _linuxUpdateDir = null;
+    }
 
     private CancellationTokenSource ResetCancellation()
     {

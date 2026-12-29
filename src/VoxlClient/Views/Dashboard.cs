@@ -112,8 +112,8 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
             Left ? Search() : null, nav, Box("fill"), Nav(Icons.Settings, "Settings", Settings, accent: false));
         if (Left) side.Style = FormattableString.Invariant($"width:{_width}px");
         var host = Box("sideHost" + (_resizing ? " sizing" : "") + (Left ? "" : " rail"), side);
-        var width = vm.IsSidebarVisible ? _width : Left ? 0 : 44;
-        host.Style = FormattableString.Invariant($"width:{width}px");
+        if (vm.IsSidebarVisible || Left)
+            host.Style = FormattableString.Invariant($"width:{(vm.IsSidebarVisible ? _width : 0)}px");
         return host;
     }
 

@@ -50,8 +50,7 @@ public static class UpdateWindowService
             return;
 
         var viewModel = new UpdateViewModel(settingsService, loc);
-        if (!settingsService.Settings.AutoInstallUpdates ||
-            (OperatingSystem.IsLinux() && !UpdateApplier.IsLinuxAppImage))
+        if (!settingsService.Settings.AutoInstallUpdates || !viewModel.CanAutoInstall)
         {
             if (_currentWindow is not null) return;
             viewModel.ShowAvailable(release);
@@ -62,14 +61,18 @@ public static class UpdateWindowService
         _isPreparingInBackground = true;
         try
         {
-            if (!await viewModel.DownloadAndPrepareAsync(release)) return;
+            if (!await viewModel.DownloadAndPrepareAsync(release) && !LinuxUpdate.IsPackage) return;
         }
         finally
         {
             _isPreparingInBackground = false;
         }
 
-        if (_currentWindow is not null) return;
+        if (_currentWindow is not null)
+        {
+            viewModel.Cancel();
+            return;
+        }
         Show(viewModel, owner, loc);
     }
 
@@ -86,6 +89,7 @@ public static class UpdateWindowService
         window.Resizable = false;
         window.Content = new UpdatePage(viewModel, loc);
         viewModel.CloseRequested += (_, _) => window.Close();
+        window.ClosingRequested += e => { if (viewModel.Stage == UpdateStage.Installing) e.Cancel = true; };
         window.Closed += _ => viewModel.Cancel();
         _currentWindow = window;
         window.Closed += _ =>

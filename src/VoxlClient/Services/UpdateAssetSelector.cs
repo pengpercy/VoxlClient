@@ -32,10 +32,7 @@ public static class UpdateAssetSelector
                    ?? release.Assets.FirstOrDefault(a => a.Name.EndsWith($".{runtime}.dmg", StringComparison.OrdinalIgnoreCase));
         }
 
-        var linuxRuntime = arch == Architecture.Arm64 ? "aarch64" : "x86_64";
-        var appImageExact = $"VoxlClient-{version}.linux.{linuxRuntime}.AppImage";
-        return release.Assets.FirstOrDefault(a => a.Name.Equals(appImageExact, StringComparison.OrdinalIgnoreCase))
-               ?? release.Assets.FirstOrDefault(a => a.Name.EndsWith($".linux.{linuxRuntime}.AppImage", StringComparison.OrdinalIgnoreCase))
-               ?? release.Assets.FirstOrDefault(a => a.Name.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase));
+        var name = LinuxUpdate.AssetName(LinuxUpdate.Format, arch, version);
+        return name == null ? null : release.Assets.FirstOrDefault(a => a.Name == name);
     }
 }
