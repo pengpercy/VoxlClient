@@ -62,11 +62,42 @@ CMAKE_ARGS=(
     -DWITH_CJSON=OFF
     -DWITH_SDL=OFF
     -DWITH_ICU=OFF
+    -DWITH_UNICODE_BUILTIN=ON
+    -DWITH_VERBOSE_WINPR_ASSERT=OFF
     -DBUILD_TESTING=OFF
 )
 
 if [[ "$(uname -s)" == "Darwin" ]]; then
     OPENSSL_DIR="$(brew --prefix openssl@3 2>/dev/null || brew --prefix openssl)"
+    if [[ -n "$OSX_ARCH" ]]; then
+        OPENSSL_ARCHS="$(lipo -archs "$OPENSSL_DIR/lib/libssl.3.dylib" 2>/dev/null || true)"
+        if [[ "$OPENSSL_ARCHS" != *"$OSX_ARCH"* ]]; then
+            # Fallback to alternate Homebrew prefix if present (e.g. /usr/local on Apple Silicon runners)
+            for alt in /usr/local/opt/openssl@3 /opt/homebrew/opt/openssl@3; do
+                if [[ -f "$alt/lib/libssl.3.dylib" ]] && [[ "$(lipo -archs "$alt/lib/libssl.3.dylib" 2>/dev/null || true)" == *"$OSX_ARCH"* ]]; then
+                    OPENSSL_DIR="$alt"
+                    OPENSSL_ARCHS="$OSX_ARCH"
+                    break
+                fi
+            done
+        fi
+        if [[ "$OPENSSL_ARCHS" != *"$OSX_ARCH"* ]]; then
+            OSSL_VER="${OPENSSL_VERSION:-3.4.1}"
+            OSSL_PREFIX="$WORK_DIR/openssl-prefix"
+            OSSL_SRC="$WORK_DIR/openssl-$OSSL_VER"
+            if [[ ! -f "$OSSL_PREFIX/lib/libssl.3.dylib" ]]; then
+                echo "Building OpenSSL $OSSL_VER for macOS $OSX_ARCH..."
+                curl -fL "https://github.com/openssl/openssl/releases/download/openssl-$OSSL_VER/openssl-$OSSL_VER.tar.gz" \
+                    -o "$WORK_DIR/openssl.tar.gz"
+                rm -rf "$OSSL_SRC"
+                tar -xzf "$WORK_DIR/openssl.tar.gz" -C "$WORK_DIR"
+                TARGET="darwin64-arm64-cc"
+                [[ "$OSX_ARCH" == "x86_64" ]] && TARGET="darwin64-x86_64-cc"
+                (cd "$OSSL_SRC" && ./Configure "$TARGET" --prefix="$OSSL_PREFIX" --openssldir="$OSSL_PREFIX/ssl" no-tests no-docs no-apps shared && make -j"$(sysctl -n hw.ncpu)" && make install_sw)
+            fi
+            OPENSSL_DIR="$OSSL_PREFIX"
+        fi
+    fi
     CMAKE_ARGS+=(-DOPENSSL_ROOT_DIR="$OPENSSL_DIR" -DCMAKE_INSTALL_NAME_DIR=@rpath)
     if [[ -n "$OSX_ARCH" ]]; then
         CMAKE_ARGS+=(-DCMAKE_OSX_ARCHITECTURES="$OSX_ARCH")
@@ -92,7 +123,6 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     cp -a "$SHIM_BUILD_DIR/libvoxl_freerdp.dylib" "$OUT_DIR/"
     cp -a "$PREFIX_DIR/lib"/libfreerdp3*.dylib "$OUT_DIR/"
     cp -a "$PREFIX_DIR/lib"/libwinpr3*.dylib "$OUT_DIR/"
-    OPENSSL_DIR="$(brew --prefix openssl@3 2>/dev/null || brew --prefix openssl)"
     if [[ -f "$OPENSSL_DIR/lib/libssl.3.dylib" && -f "$OPENSSL_DIR/lib/libcrypto.3.dylib" ]]; then
         cp -L "$OPENSSL_DIR/lib/libssl.3.dylib" "$OUT_DIR/"
         cp -L "$OPENSSL_DIR/lib/libcrypto.3.dylib" "$OUT_DIR/"
