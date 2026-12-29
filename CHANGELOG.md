@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.11 - 2026-12-30
+
+### 中文
+- 更新下载新增中国大陆镜像加速。下载带 SHA-256 校验值的安装包前，客户端通过 `ipinfo.io/country` 查询网络出口地区。仅当结果为 `CN` 时，依次尝试 `githubproxy.cc`、`ghfast.top` 和 GitHub。其他地区或查询失败时直接使用 GitHub。
+- 版本信息和校验值直接来自 GitHub。镜像超时、下载失败或校验不一致时自动切换来源，主动取消下载则停止重试。
+
+### English
+- Update downloads now support mirrors in mainland China. For packages with a SHA-256 digest, VoxlClient queries `ipinfo.io/country` for the network exit country. Only a `CN` result enables `githubproxy.cc`, followed by `ghfast.top` and GitHub. Other regions and failed lookups use GitHub directly.
+- Version information and checksums come directly from GitHub. Timeouts, download errors and checksum mismatches trigger fallback. Cancelling stops all retries.
+
 ## 0.2.10 - 2026-12-29
 
 ### 中文
