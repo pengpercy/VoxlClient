@@ -31,7 +31,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     private int _revealId;
     private readonly Ref<Element> _bar = new();
     private int _hideId;
-    private VoxlSessionClient Session => vm.Session;
+    private IRemoteSessionClient Session => vm.Session;
 
     public static Window Open(MainWindowViewModel dashboard, HostItemViewModel host, Window main)
     {
@@ -112,8 +112,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     {
         Interlocked.Exchange(ref _pending, 0);
         if (_closed.IsCancellationRequested) return;
-        var decoder = Session.Decoder;
-        int w = decoder.Width, h = decoder.Height;
+        int w = Session.FrameWidth, h = Session.FrameHeight;
         if (w <= 0 || h <= 0) return;
         if (_frame == null || _frame.Width != w || _frame.Height != h)
         {
@@ -122,7 +121,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             _image = ImageSource.FromBitmap(_frame);
             Invalidate();
         }
-        if (!decoder.CopyFramebufferTo(_frame.Address, _frame.RowBytes, w, h)) return;
+        if (!Session.CopyFramebufferTo(_frame.Address, _frame.RowBytes, w, h)) return;
         _frame.Invalidate();
         _picture.Current?.MarkDirty(ElementDirtyFlags.Paint);
         window.Host?.RequestFrame();
@@ -335,7 +334,9 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             Command(Icons.Back, "Devices", ShowDevices), Box("divider"),
             Box(vm.IsConnected ? "dot online" : "dot"), Label(vm.SessionName, "sessionName clip"),
             Box("stats", Label(vm.FrameRate, "fps"), Label(vm.Bitrate, "rate"), Label(vm.DecodeTime, "decode")), displays, Command(Icons.Refresh, "Keyframe", RequestKeyframe, true),
-            Command(Icons.Copy, "Clipboard", PushClipboard, true), Command(Icons.Folder, "Files", ToggleFiles, true),
+            Command(Icons.Copy, "Clipboard", PushClipboard, true),
+            Session.SupportsFiles || vm.Host.Protocol == VoxlClient.Core.Storage.DesktopProtocol.Voxl
+                ? Command(Icons.Folder, "Files", ToggleFiles, true) : null,
             Command(Icons.Fullscreen, "Fullscreen", Fullscreen), Command(Icons.Close, "Disconnect", window.Close));
         bar.Ref = _bar;
         bar.Style = FormattableString.Invariant($"{(_edge.Vertical() ? "top" : "left")}:calc(50% + {_offset}px)");
@@ -401,7 +402,14 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             if (window.IsActive && !_filesOpen) _screen.Current?.Focus();
         };
         var root = Box("root session", screen, CursorNode(), Toolbar(),
-            !vm.IsConnected ? Label(vm.Status, "floating status") : null,
+            !vm.IsConnected
+                ? Box("connectOverlay",
+                    Box("connectCard col",
+                        Label(vm.SessionName, "connectTitle"),
+                        Label(vm.Status, "connectStatus"),
+                        Box("connectActions row",
+                            Btn(T("RetryNow"), () => vm.RetryNowCommand.Execute(null), true))))
+                : null,
             _filesOpen ? FilesPanel() : null,
             _transfer != null ? Box("floating toast panel col", Label(_transfer), Meter(_progress)) : null,
             _dropping ? Box("drop", Icon(Icons.Upload, 22), Label(T("FilesDropHint"))) : null);

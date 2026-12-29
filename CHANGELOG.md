@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.8 - 2026-12-29
+
+### 中文
+- 重连体验升级（对齐原版 Avalonia）：远程桌面连接重试提示改为屏幕正中半透明遮罩卡片，显示实时每秒递减倒计时、具体断开原因与「立即重试」按钮；新增 10 秒连接超时与断连发送队列清理。
+- 新增 **VNC (RFB 3.3 / 3.8)** 内置纯托管 C# 客户端（零外部依赖、原生兼容 NativeAOT），支持无密码 / VNC 密码认证、`Raw` / `CopyRect` / `Hextile` / `Zlib` / `DesktopSize` 编码、键鼠滚轮与剪贴板。
+- 新增 **RDP (FreeRDP 3)** 窗口内嵌支持：引入极简无头 FreeRDP 3 与 ABI 稳定 C shim（`native/voxl_freerdp`），通过 `NativeLibrary.TryLoad` 动态加载并已接入 macOS / Linux CI 打包（含 `@rpath` OpenSSL 3 自包含分发）；已完成与 `tencent` 实机 `xrdp` 及 `Xvnc` 的端到端联调。
+- 添加 / 编辑设备界面同步新增协议选择器（`Voxl (H.264)` / `VNC (RFB)` / `RDP (FreeRDP)`）、动态地址占位符、RDP 域（Domain）字段、协议后端状态说明与设备卡片/列表协议角标。
+
+### English
+- Reconnect UX upgrade (matching original Avalonia): centered modal reconnect card with real 1-second countdown, disconnect reason, "Retry Now" button, 10s per-attempt connect timeout, and outbound queue draining.
+- Added built-in pure managed C# **VNC (RFB 3.3 / 3.8)** client (zero external dependencies, NativeAOT-compatible) supporting None / VNC Auth, Raw / CopyRect / Hextile / Zlib / DesktopSize encodings, input, and clipboard.
+- Added in-window **RDP (FreeRDP 3)** support via a minimal headless FreeRDP 3 build and ABI-stable C shim (`native/voxl_freerdp`) loaded dynamically with `NativeLibrary.TryLoad`, bundled automatically in macOS & Linux CI (including self-contained `@rpath` OpenSSL 3 on macOS).
+- Updated Add/Edit device dialog with protocol selector (`Voxl (H.264)` / `VNC (RFB)` / `RDP (FreeRDP)`), dynamic address placeholder, RDP Domain field, protocol backend status, and card/list protocol badges.
+
 ## 0.2.7 - 2026-12-29
 
 ### 中文

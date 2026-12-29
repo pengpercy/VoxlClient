@@ -60,6 +60,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private int _dialogTabIndex; // 0 = 常规, 1 = 显示, 2 = 连接
 
     [ObservableProperty]
+    private DesktopProtocol _editProtocol = DesktopProtocol.Voxl;
+
+    [ObservableProperty]
     private string _editAddress = "";
 
     [ObservableProperty]
@@ -70,6 +73,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _editPassword = "";
+
+    [ObservableProperty]
+    private string _editDomain = "";
 
     [ObservableProperty]
     private bool _editAutoResize = true;
@@ -109,7 +115,25 @@ public partial class MainWindowViewModel : ViewModelBase
         _ => _loc.Text("SavedDevices", "保存的设备")
     };
 
-    public string DecoderBackendLine => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{(_loc.IsChinese ? "" : " ")}{NativeH264DecoderFactory.DescribeBackend()}";
+    public string DecoderBackendLine => EditProtocol switch
+    {
+        DesktopProtocol.Vnc => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{(_loc.IsChinese ? "" : " ")}RFB 3.3 / 3.8 (内置纯托管)",
+        DesktopProtocol.Rdp => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{(_loc.IsChinese ? "" : " ")}{RdpSessionClient.DescribeBackend()}",
+        _ => $"{_loc.Text("DecoderBackendPrefix", "解码后端：")}{(_loc.IsChinese ? "" : " ")}{NativeH264DecoderFactory.DescribeBackend()}"
+    };
+
+    public string AddressPlaceholder => EditProtocol switch
+    {
+        DesktopProtocol.Vnc => _loc.Text("VncAddressPlaceholder", "host:5900 或 vnc://host:5900"),
+        DesktopProtocol.Rdp => _loc.Text("RdpAddressPlaceholder", "host:3389 或 rdp://host:3389"),
+        _ => _loc.Text("HostAddressPlaceholder", "主机名或 IP 地址")
+    };
+
+    partial void OnEditProtocolChanged(DesktopProtocol value)
+    {
+        OnPropertyChanged(nameof(DecoderBackendLine));
+        OnPropertyChanged(nameof(AddressPlaceholder));
+    }
 
     public event Action<bool>? SidebarVisibilityChanged;
     public event Action<int>? ActiveNavIndexChanged;
@@ -296,10 +320,12 @@ public partial class MainWindowViewModel : ViewModelBase
         DeviceDialogTitle = _loc.Text("AddDevice", "添加设备");
         DeviceDialogConfirmLabel = _loc.Text("Add", "添加");
         DialogTabIndex = 0;
+        EditProtocol = DesktopProtocol.Voxl;
         EditAddress = "";
         EditName = "";
         EditUsername = "";
         EditPassword = "";
+        EditDomain = "";
         EditAutoResize = Settings.AutoResize;
         EditAutoReconnect = Settings.Reconnect;
         EditIgnoreTlsErrors = true;
@@ -318,10 +344,12 @@ public partial class MainWindowViewModel : ViewModelBase
         DeviceDialogTitle = _loc.Text("EditDevice", "编辑设备");
         DeviceDialogConfirmLabel = _loc.Text("Save", "保存");
         DialogTabIndex = 0;
+        EditProtocol = host.Protocol;
         EditAddress = host.Address;
         EditName = host.Name;
         EditUsername = host.Username;
         EditPassword = host.Password;
+        EditDomain = host.Domain;
         EditAutoResize = host.AutoResize;
         EditAutoReconnect = host.AutoReconnect;
         EditIgnoreTlsErrors = host.IgnoreTlsErrors;
@@ -340,10 +368,22 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void SaveDevice()
     {
-        if (!VoxlEndpointResolver.TryResolveCandidates(EditAddress, EditUsername, EditPassword, out _, out var error))
+        string? error;
+        if (EditProtocol == DesktopProtocol.Voxl)
         {
-            DialogError = error ?? "主机地址无效";
-            return;
+            if (!VoxlEndpointResolver.TryResolveCandidates(EditAddress, EditUsername, EditPassword, out _, out error))
+            {
+                DialogError = error ?? "主机地址无效";
+                return;
+            }
+        }
+        else
+        {
+            if (!RemoteEndpointResolver.TryResolveTcp(EditAddress, EditProtocol, out _, out error))
+            {
+                DialogError = error ?? "主机地址无效";
+                return;
+            }
         }
 
         var cleanAddress = EditAddress.Trim();
@@ -352,9 +392,11 @@ public partial class MainWindowViewModel : ViewModelBase
         if (_editingHost is not null)
         {
             _editingHost.Name = cleanName;
+            _editingHost.Protocol = EditProtocol;
             _editingHost.Address = cleanAddress;
             _editingHost.Username = EditUsername.Trim();
             _editingHost.Password = EditPassword;
+            _editingHost.Domain = EditDomain.Trim();
             _editingHost.AutoResize = EditAutoResize;
             _editingHost.AutoReconnect = EditAutoReconnect;
             _editingHost.IgnoreTlsErrors = EditIgnoreTlsErrors;
@@ -365,9 +407,11 @@ public partial class MainWindowViewModel : ViewModelBase
             _allHosts.Add(new HostItemViewModel(new HostProfile
             {
                 Name = cleanName,
+                Protocol = EditProtocol,
                 Address = cleanAddress,
                 Username = EditUsername.Trim(),
                 Password = EditPassword,
+                Domain = EditDomain.Trim(),
                 AutoResize = EditAutoResize,
                 AutoReconnect = EditAutoReconnect,
                 IgnoreTlsErrors = EditIgnoreTlsErrors,
@@ -397,9 +441,11 @@ public partial class MainWindowViewModel : ViewModelBase
         var copy = new HostProfile
         {
             Name = _loc.IsChinese ? $"{host.Name} 副本" : $"{host.Name} Copy",
+            Protocol = host.Protocol,
             Address = host.Address,
             Username = host.Username,
             Password = host.Password,
+            Domain = host.Domain,
             AutoResize = host.AutoResize,
             AutoReconnect = host.AutoReconnect,
             IgnoreTlsErrors = host.IgnoreTlsErrors,

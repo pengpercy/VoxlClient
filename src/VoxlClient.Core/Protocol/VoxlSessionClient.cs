@@ -4,11 +4,12 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
+using VoxlClient.Core.Storage;
 using VoxlClient.Core.Video;
 
 namespace VoxlClient.Core.Protocol;
 
-public sealed class VoxlSessionClient : IAsyncDisposable
+public sealed class VoxlSessionClient : IRemoteSessionClient
 {
     private readonly record struct OutboundMessage(WebSocketMessageType Type, byte[] Payload);
 
@@ -18,6 +19,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
 
     private ClientWebSocket? _socket;
     private CancellationTokenSource? _cts;
+    private CancellationTokenSource? _retryDelayCts;
     private Task? _runTask;
     private long _lastKeyframeRequestTicks;
 
@@ -30,17 +32,24 @@ public sealed class VoxlSessionClient : IAsyncDisposable
     private long _statWindowStartTicks;
 
     public StripeDecoderManager Decoder => _decoderManager;
+    public DesktopProtocol Protocol => DesktopProtocol.Voxl;
     public bool IsConnected => _socket?.State == WebSocketState.Open;
     public int DesktopWidth { get; private set; }
     public int DesktopHeight { get; private set; }
+    public int FrameWidth => _decoderManager.Width;
+    public int FrameHeight => _decoderManager.Height;
     public string RemoteOs { get; private set; } = "linux";
     public bool RemoteIsMac => string.Equals(RemoteOs, "macos", StringComparison.OrdinalIgnoreCase);
     public bool IsReadOnly { get; private set; }
     public bool SupportsResize { get; private set; }
+    public bool SupportsFiles => Files is not null;
     public double ResizeScale { get; private set; } = 1.0;
     public ResolvedVoxlEndpoint? ActiveEndpoint { get; private set; }
     public bool ActiveIgnoreTlsErrors { get; private set; }
     public FilesConfig? Files { get; private set; }
+
+    public bool CopyFramebufferTo(IntPtr destPtr, int destStride, int destWidth, int destHeight)
+        => _decoderManager.CopyFramebufferTo(destPtr, destStride, destWidth, destHeight);
 
     public event Action<string>? StatusChanged;
     public event Action<bool>? ConnectionStateChanged;
@@ -82,6 +91,12 @@ public sealed class VoxlSessionClient : IAsyncDisposable
         var ct = _cts.Token;
         _runTask = Task.Run(() => SessionLoopAsync(candidates, autoReconnect, ignoreTlsErrors, ct), ct);
         return Task.CompletedTask;
+    }
+
+    /// <summary>Cancels the current reconnect countdown wait and attempts to connect immediately.</summary>
+    public void RetryNow()
+    {
+        try { _retryDelayCts?.Cancel(); } catch { }
     }
 
     public void SendText(string command)
@@ -157,12 +172,17 @@ public sealed class VoxlSessionClient : IAsyncDisposable
 
             _socket = ws;
             var shouldFallbackImmediately = false;
+            string? lastFailure = null;
             try
             {
                 StatusChanged?.Invoke(attempt == 1
                     ? $"正在连接 {endpoint.WebSocketUri}…"
                     : $"正在重连 {endpoint.WebSocketUri}（第 {attempt} 次）…");
-                await ws.ConnectAsync(endpoint.WebSocketUri, invoker, ct);
+                using (var connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    connectCts.CancelAfter(TimeSpan.FromSeconds(10));
+                    await ws.ConnectAsync(endpoint.WebSocketUri, invoker, connectCts.Token);
+                }
                 hasEverConnected = true;
                 attempt = 0;
                 ActiveEndpoint = endpoint;
@@ -198,6 +218,20 @@ public sealed class VoxlSessionClient : IAsyncDisposable
             {
                 break;
             }
+            catch (OperationCanceledException)
+            {
+                lastFailure = "连接超时（10 秒未响应）";
+                if (!hasEverConnected && activeIndex + 1 < candidates.Count)
+                {
+                    activeIndex++;
+                    shouldFallbackImmediately = true;
+                    StatusChanged?.Invoke($"连接超时，自动切换至 {candidates[activeIndex].WebSocketUri.Scheme}:// …");
+                }
+                else
+                {
+                    StatusChanged?.Invoke(lastFailure);
+                }
+            }
             catch (WebSocketException ex)
             {
                 var deepest = ex.InnerException;
@@ -221,6 +255,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                             : deepest is not null
                                 ? $"连接异常：{ex.Message} ({deepest.Message})"
                                 : $"连接异常：{ex.Message}";
+                    lastFailure = detail;
                     StatusChanged?.Invoke(detail);
                 }
             }
@@ -234,13 +269,15 @@ public sealed class VoxlSessionClient : IAsyncDisposable
                 }
                 else
                 {
-                    StatusChanged?.Invoke($"连接异常：{ex.Message}");
+                    lastFailure = $"连接异常：{ex.Message}";
+                    StatusChanged?.Invoke(lastFailure);
                 }
             }
             finally
             {
                 _socket = null;
                 Files = null;
+                while (_sendChannel.Reader.TryRead(out _)) { }
                 _decoderManager.Reset();
                 ConnectionStateChanged?.Invoke(false);
             }
@@ -251,15 +288,29 @@ public sealed class VoxlSessionClient : IAsyncDisposable
             if (!autoReconnect || ct.IsCancellationRequested)
                 break;
 
-            var delayMs = Math.Min(5000, 1000 * attempt);
-            StatusChanged?.Invoke($"连接已断开，{delayMs / 1000.0:0.#} 秒后自动重连…");
+            var delaySeconds = Math.Min(5, Math.Max(1, attempt));
+            var prefix = string.IsNullOrEmpty(lastFailure) ? "连接已断开" : lastFailure;
+            using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _retryDelayCts = delayCts;
             try
             {
-                await Task.Delay(delayMs, ct);
+                for (var remaining = delaySeconds; remaining > 0; remaining--)
+                {
+                    StatusChanged?.Invoke($"{prefix} · {remaining} 秒后自动重连（第 {attempt + 1} 次）…");
+                    await Task.Delay(1000, delayCts.Token);
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;
             }
             catch (OperationCanceledException)
             {
-                break;
+                // User clicked Retry Now; continue loop immediately.
+            }
+            finally
+            {
+                _retryDelayCts = null;
             }
         }
 
@@ -433,6 +484,7 @@ public sealed class VoxlSessionClient : IAsyncDisposable
 
     private void StopInternal()
     {
+        try { _retryDelayCts?.Cancel(); } catch { }
         try { _cts?.Cancel(); } catch { }
         _cts?.Dispose();
         _cts = null;

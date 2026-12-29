@@ -15,6 +15,9 @@ public partial class HostItemViewModel : ViewModelBase
     private string _name;
 
     [ObservableProperty]
+    private DesktopProtocol _protocol;
+
+    [ObservableProperty]
     private string _address;
 
     [ObservableProperty]
@@ -22,6 +25,9 @@ public partial class HostItemViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _password;
+
+    [ObservableProperty]
+    private string _domain;
 
     [ObservableProperty]
     private bool _autoResize;
@@ -46,6 +52,15 @@ public partial class HostItemViewModel : ViewModelBase
 
     public bool HasThumbnail => Thumbnail is not null;
 
+    public string ProtocolBadge => Protocol switch
+    {
+        DesktopProtocol.Vnc => "VNC",
+        DesktopProtocol.Rdp => "RDP",
+        _ => "VOXL"
+    };
+
+    public bool ShowProtocolBadge => Protocol != DesktopProtocol.Voxl;
+
     public string ThumbnailPath => Path.Combine(
         Path.GetDirectoryName(HostStore.GetDefaultPath()) ?? ".",
         "thumbnails",
@@ -64,9 +79,11 @@ public partial class HostItemViewModel : ViewModelBase
         _loc = loc;
         Id = profile.Id;
         _name = profile.Name;
+        _protocol = profile.Protocol;
         _address = profile.Address;
         _username = profile.Username;
         _password = profile.Password;
+        _domain = profile.Domain;
         _autoResize = profile.AutoResize;
         _autoReconnect = profile.AutoReconnect;
         _ignoreTlsErrors = profile.IgnoreTlsErrors;
@@ -102,6 +119,11 @@ public partial class HostItemViewModel : ViewModelBase
     }
 
     partial void OnThumbnailChanged(ImageSource? value) => OnPropertyChanged(nameof(HasThumbnail));
+    partial void OnProtocolChanged(DesktopProtocol value)
+    {
+        OnPropertyChanged(nameof(ProtocolBadge));
+        OnPropertyChanged(nameof(ShowProtocolBadge));
+    }
     partial void OnIsFavoriteChanged(bool value) => OnPropertyChanged(nameof(FavoriteMenuLabel));
     partial void OnLastConnectedAtChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(LastConnectedText));
 
@@ -109,9 +131,11 @@ public partial class HostItemViewModel : ViewModelBase
     {
         Id = Id,
         Name = Name,
+        Protocol = Protocol,
         Address = Address,
         Username = Username,
         Password = Password,
+        Domain = Domain,
         AutoResize = AutoResize,
         AutoReconnect = AutoReconnect,
         IgnoreTlsErrors = IgnoreTlsErrors,

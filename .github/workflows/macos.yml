@@ -57,6 +57,11 @@ jobs:
               --self-contained
             find "$output/publish" -maxdepth 1 \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) \
               -exec mv {} "$output/symbols/" \;
+            if [[ "$runtime" == "osx-arm64" ]]; then
+              bash ./build/scripts/build-freerdp-shim.sh "$output/publish" arm64
+            else
+              bash ./build/scripts/build-freerdp-shim.sh "$output/publish" x86_64
+            fi
             tar -cf "$output/voxlclient.$runtime.tar" -C "$output/publish" .
           done
       - name: Import signing certificate

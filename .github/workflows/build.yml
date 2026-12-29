@@ -137,7 +137,7 @@ jobs:
           ln -fs /usr/share/zoneinfo/Etc/UTC /etc/localtime
           apt-get update
           apt-get install -y curl wget git unzip zip libicu66 tzdata clang lld zlib1g-dev libssl-dev \
-            dpkg-dev fakeroot desktop-file-utils appstream rpm libfuse2 file build-essential binutils ffmpeg
+            cmake ninja-build pkg-config dpkg-dev fakeroot desktop-file-utils appstream rpm libfuse2 file build-essential binutils ffmpeg
       - name: Checkout sources
         uses: actions/checkout@v7
       - name: Setup .NET
@@ -161,6 +161,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/voxlclient/symbols"
           find build/VoxlClient -maxdepth 1 \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) \
             -exec mv {} "$RUNNER_TEMP/voxlclient/symbols/" \;
+          bash ./build/scripts/build-freerdp-shim.sh build/VoxlClient
           tar -cf "$RUNNER_TEMP/voxlclient/voxlclient.$RUNTIME.tar" -C build/VoxlClient .
           bash ./build/scripts/package.linux.sh
       - name: Upload symbols

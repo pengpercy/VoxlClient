@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VoxlClient.Core.Protocol;
+using VoxlClient.Core.Storage;
 using VoxlClient.Helpers;
 
 namespace VoxlClient.ViewModels;
@@ -13,7 +14,7 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
     private readonly Action<HostItemViewModel> _onSaveHostMeta;
     private string? _lastRemoteClipboard;
 
-    public VoxlSessionClient Session { get; } = new();
+    public IRemoteSessionClient Session { get; }
     public HostItemViewModel Host => _host;
     public UiLocalization Localization => _loc;
     public ObservableCollection<DisplayInfo> Displays { get; } = [];
@@ -68,6 +69,12 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
         _sessionName = host.Name;
         _autoResize = host.AutoResize;
         _status = loc.Text("Connect", "正在连接…");
+        Session = host.Protocol switch
+        {
+            DesktopProtocol.Vnc => new VncSessionClient(),
+            DesktopProtocol.Rdp => new RdpSessionClient(),
+            _ => new VoxlSessionClient()
+        };
 
         _loc.Changed += OnLanguageChanged;
 
@@ -135,15 +142,42 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task StartAsync()
     {
-        if (!VoxlEndpointResolver.TryResolveCandidates(_host.Address, _host.Username, _host.Password, out var candidates, out var error))
-        {
-            Status = error ?? "地址无效";
-            return;
-        }
-
         _host.LastConnectedAt = DateTimeOffset.Now;
         _onSaveHostMeta(_host);
-        await Session.StartAsync(candidates, _host.AutoReconnect, _host.IgnoreTlsErrors);
+
+        switch (Session)
+        {
+            case VncSessionClient vnc:
+            {
+                if (!RemoteEndpointResolver.TryResolveTcp(_host.Address, DesktopProtocol.Vnc, out var tcp, out var error) || tcp is null)
+                {
+                    Status = error ?? "VNC 地址无效";
+                    return;
+                }
+                await vnc.StartAsync(tcp, _host.Password, _host.AutoReconnect);
+                break;
+            }
+            case RdpSessionClient rdp:
+            {
+                if (!RemoteEndpointResolver.TryResolveTcp(_host.Address, DesktopProtocol.Rdp, out var tcp, out var error) || tcp is null)
+                {
+                    Status = error ?? "RDP 地址无效";
+                    return;
+                }
+                await rdp.StartAsync(tcp, _host.Username, _host.Password, _host.Domain, _host.IgnoreTlsErrors, _host.AutoReconnect);
+                break;
+            }
+            case VoxlSessionClient voxl:
+            {
+                if (!VoxlEndpointResolver.TryResolveCandidates(_host.Address, _host.Username, _host.Password, out var candidates, out var error))
+                {
+                    Status = error ?? "地址无效";
+                    return;
+                }
+                await voxl.StartAsync(candidates, _host.AutoReconnect, _host.IgnoreTlsErrors);
+                break;
+            }
+        }
     }
 
     public void SaveThumbnail()
@@ -163,6 +197,9 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
 
     [RelayCommand]
     private void Disconnect() => CloseWindowRequested?.Invoke();
+
+    [RelayCommand]
+    private void RetryNow() => Session.RetryNow();
 
     [RelayCommand]
     private void ToggleHudPin() => IsHudPinned = !IsHudPinned;

@@ -240,13 +240,17 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
         var active = ReferenceEquals(_menu, host) ? " menuOpen" : "";
         var card = grid ? Box("tile" + active,
             image ?? (Node)Label(host.Address, "placeholder clip"), Box("shade"), Label(host.Name, "alias clip"),
+            host.ShowProtocolBadge ? Label(host.ProtocolBadge, "protoBadge") : null,
             host.IsFavorite ? Box("badge", Icon(Icons.FilledStar, 15)) : null,
             Box("actions row", Tool(Icons.Edit, T("Edit"), () => vm.OpenEditDeviceDialogCommand.Execute(host)),
                 Tool(Icons.Trash, T("Delete"), () => Delete(host)),
                 Tool(host.IsFavorite ? Icons.FilledStar : Icons.Star, host.FavoriteMenuLabel, () => vm.ToggleFavoriteCommand.Execute(host))),
             Box("ring"))
             : Box("listItem row" + active, Box("miniature", image),
-                Box("fill col details", Label(host.Name, "clip heading"), Label(host.Address, "clip muted")),
+                Box("fill col details",
+                    Box("row titleRow", Label(host.Name, "clip heading"),
+                        host.ShowProtocolBadge ? Label(host.ProtocolBadge, "protoBadge inline") : null),
+                    Label(host.Address, "clip muted")),
                 Label(host.LastConnectedText, "muted"));
         card.Key = host.Id;
         card.TabIndex = 0;
@@ -297,27 +301,50 @@ internal sealed partial class Dashboard(MainWindowViewModel vm, Window main) : P
 
     private Node Sheet()
     {
-        Div Field(string key, string value, Action<string> change, bool secret = false) =>
+        Div Field(string key, string value, Action<string> change, bool secret = false, string? placeholder = null) =>
             Box("row", Label(T(key), "fieldLabel"),
-                Box("fill", Input(T(key == "HostAddress" ? "HostAddressPlaceholder" : "Optional"), value, change, secret)));
+                Box("fill", Input(placeholder ?? T("Optional"), value, change, secret)));
         Node Tab(string key, int index) => new AwAUI.UI.Button(T(key))
         {
             Class = vm.DialogTabIndex == index ? "tab active" : "tab", OnClick = _ => vm.DialogTabIndex = index
         };
+        var protoIndex = (int)vm.EditProtocol;
+        var protoField = Box("row", Label(T("Protocol"), "fieldLabel"),
+            Box("fill", Select(["Voxl (H.264)", "VNC (RFB)", "RDP (FreeRDP)"], protoIndex, i =>
+            {
+                vm.EditProtocol = (VoxlClient.Core.Storage.DesktopProtocol)i;
+            })));
+        var connTitle = vm.EditProtocol switch
+        {
+            VoxlClient.Core.Storage.DesktopProtocol.Vnc => T("ProtocolVncTitle"),
+            VoxlClient.Core.Storage.DesktopProtocol.Rdp => T("ProtocolRdpTitle"),
+            _ => T("ProtocolAutoDetect")
+        };
+        var connDesc = vm.EditProtocol switch
+        {
+            VoxlClient.Core.Storage.DesktopProtocol.Vnc => T("ProtocolVncDesc"),
+            VoxlClient.Core.Storage.DesktopProtocol.Rdp => T("ProtocolRdpDesc"),
+            _ => T("ProtocolAutoDetectDesc")
+        };
         var content = vm.DialogTabIndex switch
         {
             1 => Box("col", Check(T("AutoResize"), vm.EditAutoResize, x => vm.EditAutoResize = x), Label(T("DisplayTip"), "muted")),
-            2 => Box("col", Label(T("ProtocolAutoDetect"), "heading"), Label(T("ProtocolAutoDetectDesc")),
+            2 => Box("col", Label(connTitle, "heading"), Label(connDesc),
                 Label(vm.DecoderBackendLine, "backend")),
             _ => Box("col general", Field("FriendlyName", vm.EditName, x => vm.EditName = x),
-                Field("Username", vm.EditUsername, x => vm.EditUsername = x), Box("separator"),
+                Field("Username", vm.EditUsername, x => vm.EditUsername = x),
+                vm.EditProtocol == VoxlClient.Core.Storage.DesktopProtocol.Rdp
+                    ? Field("Domain", vm.EditDomain, x => vm.EditDomain = x) : null,
+                Box("separator"),
                 Box("col options", Check(T("AutoReconnect"), vm.EditAutoReconnect, x => vm.EditAutoReconnect = x),
-                    Check(T("AllowSelfSigned"), vm.EditIgnoreTlsErrors, x => vm.EditIgnoreTlsErrors = x),
+                    vm.EditProtocol != VoxlClient.Core.Storage.DesktopProtocol.Vnc
+                        ? Check(T("AllowSelfSigned"), vm.EditIgnoreTlsErrors, x => vm.EditIgnoreTlsErrors = x) : null,
                     Check(T("AddToFavorites"), vm.EditIsFavorite, x => vm.EditIsFavorite = x)))
         };
-        content.Key = vm.DialogTabIndex;
+        content.Key = $"{vm.DialogTabIndex}-{(int)vm.EditProtocol}";
         var sheet = Box("sheet col", Label(vm.DeviceDialogTitle, "heading"),
-            Field("HostAddress", vm.EditAddress, x => vm.EditAddress = x),
+            protoField,
+            Field("HostAddress", vm.EditAddress, x => vm.EditAddress = x, placeholder: vm.AddressPlaceholder),
             Field("Password", vm.EditPassword, x => vm.EditPassword = x, true),
             Box("tabPanel", content, Box("tabStrip row", Tab("TabGeneral", 0), Tab("TabDisplay", 1), Tab("TabConnection", 2))),
             vm.DialogError != null ? Label(vm.DialogError, "error") : null,

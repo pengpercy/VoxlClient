@@ -23,8 +23,12 @@ internal sealed partial class SessionPage
         Invalidate();
     }
 
-    private VoxlFilesClient Client() => new(Session.ActiveEndpoint ?? throw new InvalidOperationException(T("FilesDisabled")),
-        Session.ActiveIgnoreTlsErrors);
+    private VoxlFilesClient Client()
+    {
+        if (Session is not VoxlSessionClient voxl || voxl.ActiveEndpoint is not { } endpoint)
+            throw new InvalidOperationException(T("FilesDisabled"));
+        return new(endpoint, voxl.ActiveIgnoreTlsErrors);
+    }
 
     private void ToggleFiles()
     {
