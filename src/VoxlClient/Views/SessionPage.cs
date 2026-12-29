@@ -405,10 +405,13 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             !vm.IsConnected
                 ? Box("connectOverlay",
                     Box("connectCard col",
+                        !vm.IsWaitingToRetry ? Box("spinner") : null,
                         Label(vm.SessionName, "connectTitle"),
                         Label(vm.Status, "connectStatus"),
-                        Box("connectActions row",
-                            Btn(T("RetryNow"), () => vm.RetryNowCommand.Execute(null), true))))
+                        vm.IsWaitingToRetry
+                            ? Box("connectActions row",
+                                Btn(T("RetryNow"), () => vm.RetryNowCommand.Execute(null), true))
+                            : null))
                 : null,
             _filesOpen ? FilesPanel() : null,
             _transfer != null ? Box("floating toast panel col", Label(_transfer), Meter(_progress)) : null,

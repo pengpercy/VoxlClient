@@ -239,8 +239,11 @@
 .displayChoice { min-width:105px; }
 .connectOverlay { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center;
     background:rgba(20,20,20,.67); }
-.connectCard { min-width:280px; max-width:460px; align-items:center; gap:8px; padding:22px 28px;
+.connectCard { min-width:260px; max-width:440px; align-items:center; gap:8px; padding:20px 26px;
     background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 32px #0006; }
+.spinner { width:22px; height:22px; margin-bottom:2px; border:2.5px solid var(--line); border-top-color:#508252;
+    border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
 .connectTitle { font-size:15px; font-weight:600; color:var(--ink); text-align:center; }
 .connectStatus { font-size:12px; color:var(--muted); text-align:center; line-height:1.45; }
 .connectActions { margin-top:6px; justify-content:center; }

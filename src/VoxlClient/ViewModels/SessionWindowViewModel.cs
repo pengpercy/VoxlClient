@@ -29,6 +29,9 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
     private bool _isConnected;
 
     [ObservableProperty]
+    private bool _isWaitingToRetry;
+
+    [ObservableProperty]
     private string _status = "";
 
     [ObservableProperty]
@@ -78,10 +81,21 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
 
         _loc.Changed += OnLanguageChanged;
 
-        Session.StatusChanged += s => App.Post(() => Status = s);
+        Session.StatusChanged += s => App.Post(() =>
+        {
+            Status = s;
+            IsWaitingToRetry = s.Contains("自动重连", StringComparison.Ordinal)
+                || s.Contains("连接失败", StringComparison.Ordinal)
+                || s.Contains("连接异常", StringComparison.Ordinal)
+                || s.Contains("连接超时", StringComparison.Ordinal)
+                || s.Contains("未检测到", StringComparison.Ordinal)
+                || s == "未连接";
+        });
         Session.ConnectionStateChanged += connected => App.Post(() =>
         {
             IsConnected = connected;
+            if (connected)
+                IsWaitingToRetry = false;
             if (!connected)
             {
                 HasMultipleDisplays = false;
@@ -199,7 +213,11 @@ public partial class SessionWindowViewModel : ViewModelBase, IAsyncDisposable
     private void Disconnect() => CloseWindowRequested?.Invoke();
 
     [RelayCommand]
-    private void RetryNow() => Session.RetryNow();
+    private void RetryNow()
+    {
+        IsWaitingToRetry = false;
+        Session.RetryNow();
+    }
 
     [RelayCommand]
     private void ToggleHudPin() => IsHudPinned = !IsHudPinned;

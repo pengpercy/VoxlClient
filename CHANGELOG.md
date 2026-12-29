@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.9 - 2026-12-29
+
+### 中文
+- 精简远程桌面连接中遮罩：连接中仅显示 `#508252` 旋转加载动画（`.spinner`）、设备名称与状态文字，不再显示「立即重试」按钮；仅在断开 / 等待自动重连 / 连接失败时才显示「立即重试」。
+
+### English
+- Simplified the remote session connecting overlay: shows only a clean `#508252` spinning loader (`.spinner`), session name, and status while connecting; the "Retry Now" button now appears only when disconnected, waiting to retry, or failed.
+
 ## 0.2.8 - 2026-12-29
 
 ### 中文
