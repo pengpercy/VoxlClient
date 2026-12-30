@@ -35,6 +35,7 @@ public partial class UpdateViewModel : ObservableObject
     public UpdateViewModel(UpdateSettingsService? settingsService, UiLocalization? loc)
     {
         _settingsService = settingsService;
+        Settings = settingsService?.Settings ?? new();
         _loc = loc;
         CurrentVersion = AppVersionProvider.GetCurrentVersion().TrimStart('v');
         AutoInstallUpdates = settingsService?.Settings.AutoInstallUpdates ?? false;
@@ -60,6 +61,7 @@ public partial class UpdateViewModel : ObservableObject
     [ObservableProperty]
     private bool _autoInstallUpdates;
 
+    internal UpdateSettings Settings { get; }
     public bool CanAutoInstall => UpdateApplier.CanAutoInstall;
     public string InstallButtonText => CanAutoInstall
         ? Text("UpdateInstall", "Install Update")
@@ -163,7 +165,7 @@ public partial class UpdateViewModel : ObservableObject
                     ? $"{FormatSize(p.Received)} / {FormatSize(p.Total)}"
                     : FormatSize(p.Received);
             });
-            await new UpdateService().DownloadUpdateAsync(asset, downloadPath, downloadProgress, cts.Token);
+            await new UpdateService().DownloadUpdateAsync(asset, downloadPath, downloadProgress, cts.Token, Settings.UpdateMirror);
 
             cts.Token.ThrowIfCancellationRequested();
             Stage = UpdateStage.Extracting;

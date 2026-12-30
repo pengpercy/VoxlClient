@@ -66,10 +66,10 @@ public sealed class UpdateService
         ReleaseAsset asset,
         string destinationPath,
         IProgress<(long Received, long Total)> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? mirror = null)
     {
         using var client = CreateClient(TimeSpan.FromMinutes(10));
-        await DownloadAsync(client, asset, destinationPath, progress, cancellationToken);
+        await DownloadAsync(client, asset, destinationPath, progress, cancellationToken, mirror);
     }
 
     private static async Task<bool> IsMainlandChinaAsync(HttpClient client, CancellationToken token)
@@ -88,16 +88,32 @@ public sealed class UpdateService
         }
     }
 
+    internal static string? NormalizeMirror(string? address)
+    {
+        var value = address?.Trim();
+        if (string.IsNullOrEmpty(value)) return "";
+        if (value.Length > 1024 || value.Any(char.IsWhiteSpace) || value.Contains('\\') ||
+            !Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            !uri.IsWellFormedOriginalString() || uri.UserInfo.Length != 0 ||
+            uri.Query.Length != 0 || uri.Fragment.Length != 0) return null;
+        return uri.AbsoluteUri.TrimEnd('/') + "/";
+    }
+
     internal static async Task DownloadAsync(HttpClient client, ReleaseAsset asset, string destinationPath,
-        IProgress<(long Received, long Total)> progress, CancellationToken token)
+        IProgress<(long Received, long Total)> progress, CancellationToken token, string? mirror = null)
     {
         var url = asset.BrowserDownloadUrl;
         // Only proxy public release assets with a digest supplied by GitHub itself.
         if (url.StartsWith("https://github.com/pengpercy/VoxlClient/releases/download/", StringComparison.OrdinalIgnoreCase)
             && asset.Digest is { Length: 71 } digest && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
-            && await IsMainlandChinaAsync(client, token))
+            && digest[7..].All(Uri.IsHexDigit))
         {
-            foreach (var prefix in new[] { "https://githubproxy.cc/", "https://ghfast.top/" })
+            var custom = NormalizeMirror(mirror);
+            string[] prefixes = !string.IsNullOrEmpty(custom) ? [custom]
+                : await IsMainlandChinaAsync(client, token)
+                    ? ["https://githubproxy.cc/", "https://gh-proxy.com/", "https://ghfast.top/"]
+                    : [];
+            foreach (var prefix in prefixes)
             {
                 token.ThrowIfCancellationRequested();
                 try

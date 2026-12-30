@@ -8,7 +8,8 @@ public sealed class UpdateDownloadTests : IDisposable
 {
     private const string Official = "https://github.com/pengpercy/VoxlClient/releases/download/v1/test.zip";
     private const string First = "https://githubproxy.cc/" + Official;
-    private const string Second = "https://ghfast.top/" + Official;
+    private const string Second = "https://gh-proxy.com/" + Official;
+    private const string Third = "https://ghfast.top/" + Official;
     private const string Country = "https://ipinfo.io/country";
     private readonly DirectoryInfo _dir = Directory.CreateTempSubdirectory();
     private readonly ReleaseAsset _asset = new()
@@ -32,11 +33,11 @@ public sealed class UpdateDownloadTests : IDisposable
         }
     }
 
-    private async Task Download(Handler handler, CancellationToken token = default)
+    private async Task Download(Handler handler, CancellationToken token = default, string? mirror = null)
     {
         using var client = new HttpClient(handler);
         var path = Path.Combine(_dir.FullName, _asset.Name);
-        await UpdateService.DownloadAsync(client, _asset, path, new Progress<(long, long)>(), token);
+        await UpdateService.DownloadAsync(client, _asset, path, new Progress<(long, long)>(), token, mirror);
         Assert.Equal("good", await File.ReadAllTextAsync(path, token));
         Assert.Single(_dir.GetFiles());
     }
@@ -67,10 +68,10 @@ public sealed class UpdateDownloadTests : IDisposable
     {
         var handler = new Handler(url => url switch
         {
-            Country => "CN", First => throw new TaskCanceledException(), Second => "fake", _ => "good"
+            Country => "CN", First => throw new TaskCanceledException(), Second => "fake", Third => "503", _ => "good"
         });
         await Download(handler);
-        Assert.Equal([Country, First, Second, Official], handler.Requests);
+        Assert.Equal([Country, First, Second, Third, Official], handler.Requests);
     }
 
     [Fact]
@@ -102,5 +103,43 @@ public sealed class UpdateDownloadTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Download(handler, cts.Token));
         Assert.Equal([Country, First], handler.Requests);
         Assert.Empty(_dir.GetFiles());
+    }
+
+    [Theory]
+    [InlineData("  ", "")]
+    [InlineData(" https://mirror.example/path ", "https://mirror.example/path/")]
+    [InlineData("https://mirror.example///", "https://mirror.example/")]
+    [InlineData("http://mirror.example", null)]
+    [InlineData("https://user@mirror.example", null)]
+    [InlineData("https://mirror.example/?token=x", null)]
+    [InlineData("https://mirror.example/#fragment", null)]
+    [InlineData("mirror.example", null)]
+    public void ValidatesPrefix(string address, string? expected) =>
+        Assert.Equal(expected, UpdateService.NormalizeMirror(address));
+
+    [Fact]
+    public async Task CustomMirrorBypassesCountryLookupAndFallsBackToOfficial()
+    {
+        const string custom = "https://mirror.example/path";
+        var handler = new Handler(url => url == Official ? "good" : "fake");
+        await Download(handler, mirror: custom);
+        Assert.Equal([custom + "/" + Official, Official], handler.Requests);
+    }
+
+    [Fact]
+    public async Task CustomMirrorRequiresOfficialDigest()
+    {
+        _asset.Digest = null;
+        var handler = new Handler(_ => "good");
+        await Download(handler, mirror: "https://mirror.example/");
+        Assert.Equal([Official], handler.Requests);
+    }
+
+    [Fact]
+    public async Task UsesCustomMirrorWithoutProbingOtherHosts()
+    {
+        var handler = new Handler(_ => "good");
+        await Download(handler, mirror: "https://gh-proxy.com/");
+        Assert.Equal([Second], handler.Requests);
     }
 }

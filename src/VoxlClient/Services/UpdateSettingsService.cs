@@ -28,6 +28,9 @@ public sealed class UpdateSettings : ObservableObject
     private bool _checkOnStartup = true;
     public bool CheckOnStartup { get => _checkOnStartup; set => SetProperty(ref _checkOnStartup, value); }
 
+    private string _updateMirror = "";
+    public string UpdateMirror { get => _updateMirror; set => SetProperty(ref _updateMirror, value); }
+
     private bool _autoInstallUpdates = false;
     public bool AutoInstallUpdates { get => _autoInstallUpdates; set => SetProperty(ref _autoInstallUpdates, value); }
 
