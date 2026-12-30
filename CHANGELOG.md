@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.14 - 2026-12-30
+
+### 中文
+- 统一检查更新、下载、解压和待安装窗口的布局与尺寸，优化 Logo、进度条、下载状态及操作按钮的对齐。
+- 调整更新日志窗口布局，支持滚动查看基本 Markdown 标题和列表，并保留自定义镜像设置。
+- 镜像地址输入框使用与设备编辑窗口一致的圆角边框样式，去除 Fluent 默认底部强调线。
+- 解压期间禁用取消和关闭操作，阶段切换时避免重复调整窗口尺寸。
+
+### English
+- Unified the layout and dimensions of the checking, downloading, extracting and ready-to-install dialogs.
+- Refined the release notes dialog with scrollable basic Markdown headings and lists and the existing custom mirror option.
+- Matched the mirror address field to the other rounded input fields and removed the Fluent bottom accent line.
+- Disabled cancellation and closing during extraction and avoided redundant window resizing between stages.
+
 ## 0.2.13 - 2026-12-30
 
 ### 中文

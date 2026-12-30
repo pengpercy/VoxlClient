@@ -80,39 +80,77 @@ internal sealed partial class UpdatePage(UpdateViewModel vm, UiLocalization loc)
 {
     protected override Node Build()
     {
-        var prompt = vm.IsPromptMode;
-        var buttons = Box("wrap",
-            prompt ? Btn(T("UpdateSkipVersion"), () => vm.SkipThisVersionCommand.Execute(null)) : null,
-            Box("fill"),
-            prompt ? Btn(T("UpdateRemindLater"), () => vm.RemindMeLaterCommand.Execute(null)) : null,
-            prompt ? Btn(vm.InstallButtonText, () => vm.InstallUpdateCommand.Execute(null), true) : null,
-            vm.ShowCancel && vm.CanCancel ? Btn(T("Cancel"), () => vm.CancelUpdateCommand.Execute(null)) : null,
-            vm.ShowInstallAndRelaunch ? Btn(T("UpdateInstallAndRelaunch"), () => vm.InstallAndRelaunchCommand.Execute(null), true) : null,
-            vm.ShowDismiss ? Btn(T("UpdateOk"), () => vm.DismissCommand.Execute(null), true) : null);
         var logo = new Image
         {
-            Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!), Width = 56, Height = 56,
-            Style = "flex-shrink:0", Alt = "VoxlClient"
+            Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!),
+            Width = 64, Height = 64, Style = "flex-shrink:0", Alt = "VoxlClient"
         };
-        var title = TitleBar(vm.WindowTitle, true);
-        var root = RootClass("root col settings");
-        if (!prompt && !vm.ShowDismiss)
-        {
-            var status = Box("fill col", Label(vm.StageText, "heading"),
-                vm.IsIndeterminate ? Box("meter", Box("meterValue pulse")) : Meter(vm.Progress),
-                Label(vm.DetailText, "muted"));
-            return Box(root, title, Box("col updateProgress fill",
-                Box("row progressStatus", logo, status), buttons));
-        }
-
-        return Box(root, title,
-            Box(prompt ? "row update fill scroll" : "row update updateCompact fill", logo,
-                Box(prompt ? "fill col releaseContent" : "fill col", Label(prompt ? vm.UpdateTitleText : vm.StageText, "heading"),
-                    Label(prompt ? vm.UpdateDescriptionText : vm.DetailText, "muted"),
-                    prompt ? Label(T("UpdateReleaseNotes"), "heading") : null,
-                    prompt ? Box("scroll notes", Label(vm.ReleaseNotesText)) : null,
-                    prompt && vm.CanAutoInstall ? Check(T("UpdateAutoInstall"), vm.AutoInstallUpdates, x => vm.AutoInstallUpdates = x) : null,
-                    vm.CanAutoInstall ? MirrorRow(vm.Settings) : null,
-                    buttons)));
+        var body = vm.IsPromptMode ? ReleasePrompt(logo) : vm.ShowDismiss ? Result(logo) : Progress(logo);
+        return Box(RootClass("root col settings updateDialog"), TitleBar(vm.WindowTitle, true), body);
     }
+
+    private Node ReleasePrompt(Node logo)
+    {
+        var actions = Box("row updateActions",
+            Btn(T("UpdateSkipVersion"), () => vm.SkipThisVersionCommand.Execute(null)),
+            Box("fill"),
+            Btn(T("UpdateRemindLater"), () => vm.RemindMeLaterCommand.Execute(null)),
+            Btn(vm.InstallButtonText, () => vm.InstallUpdateCommand.Execute(null), true));
+
+        return Box("row update fill",
+            Box("updatePromptLogo", logo),
+            Box("fill col releaseContent",
+                Label(vm.UpdateTitleText, "updateHeading"),
+                Label(vm.UpdateDescriptionText, "updateDescription"),
+                Label(T("UpdateReleaseNotes"), "heading"),
+                ReleaseNotes(),
+                vm.CanAutoInstall ? Check(T("UpdateAutoInstall"), vm.AutoInstallUpdates, x => vm.AutoInstallUpdates = x) : null,
+                vm.CanAutoInstall ? MirrorRow(vm.Settings) : null,
+                actions));
+    }
+
+    private Node ReleaseNotes()
+    {
+        // Render the headings and list items commonly used in GitHub release notes.
+        var notes = Box("col scroll notes");
+        foreach (var line in vm.ReleaseNotesText.Replace("\r\n", "\n").Split('\n'))
+        {
+            var content = line.Trim();
+            if (content.Length == 0) continue;
+            var heading = content.StartsWith('#') && content.TrimStart('#').StartsWith(' ');
+            if (heading)
+                content = content.TrimStart('#').TrimStart();
+            else if (content.StartsWith("- ") || content.StartsWith("* "))
+                content = "•  " + content[2..];
+
+            content = System.Text.RegularExpressions.Regex.Replace(content, @"\*\*(.+?)\*\*|`([^`]+)`", "$1$2");
+            notes.Children!.Add(Label(content, heading ? "notesHeading" : "notesParagraph"));
+        }
+        return notes;
+    }
+
+    private Node Progress(Node logo)
+    {
+        var cancel = Btn(T("Cancel"), () => vm.CancelUpdateCommand.Execute(null));
+        cancel.IsEnabled = vm.CanCancel;
+        Node? action = vm.ShowInstallAndRelaunch
+            ? Btn(T("UpdateInstallAndRelaunch"), () => vm.InstallAndRelaunchCommand.Execute(null), true)
+            : vm.ShowCancel ? cancel : null;
+
+        return Box("row updateProgress fill",
+            logo,
+            Box("fill col progressStatus" + (vm.CanCancel ? "" : " preparing"),
+                Label(vm.StageText, "updateHeading"),
+                vm.IsIndeterminate ? Box("meter", Box("meterValue pulse")) : Meter(vm.Progress),
+                Box("row progressFooter", Label(vm.DetailText, "fill progressDetail"), action)));
+    }
+
+    private Node Result(Node logo) =>
+        Box("row updateResult fill",
+            logo,
+            Box("fill col",
+                Label(vm.StageText, "updateHeading"),
+                Label(vm.DetailText, "updateDescription"),
+                vm.CanAutoInstall ? MirrorRow(vm.Settings) : null,
+                Box("row updateActions", Box("fill"), Btn(T("UpdateOk"), () => vm.DismissCommand.Execute(null), true))));
 }

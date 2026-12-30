@@ -244,6 +244,7 @@ public partial class UpdateViewModel : ObservableObject
     [RelayCommand]
     private void CancelUpdate()
     {
+        if (!CanCancel) return;
         Cancel();
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }

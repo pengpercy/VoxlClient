@@ -164,10 +164,14 @@
 @keyframes fade { from { opacity:0; } to { opacity:1; } }
 @keyframes pop { from { transform:translateY(10px) scale(.94); } to { transform:translateY(0) scale(1); } }
 .fieldLabel { width:92px; text-align:right; }
-.sheet .aw-textbox { min-height:28px; height:28px; padding:0; border:1px solid var(--outline); border-radius:5px; background:var(--input); }
-.sheet .aw-textbox:hover { background:var(--input); }
-.sheet .aw-textbox:focus-within { border-color:#508252; border-bottom:1px solid #508252; background:var(--input); outline:none; box-shadow:inset 0 0 0 1px #508252; }
-.sheet .aw-textbox > [part="input"] { min-height:26px; height:26px; padding:2px 8px; font-size:13px; }
+.sheet .aw-textbox,
+.mirrorEditor .aw-textbox { min-height:28px; height:28px; padding:0; border:1px solid var(--outline); border-radius:5px; background:var(--input); }
+.sheet .aw-textbox:hover,
+.mirrorEditor .aw-textbox:hover { background:var(--input); }
+.sheet .aw-textbox:focus-within,
+.mirrorEditor .aw-textbox:focus-within { border-color:#508252; border-bottom:1px solid #508252; background:var(--input); outline:none; box-shadow:inset 0 0 0 1px #508252; }
+.sheet .aw-textbox > [part="input"],
+.mirrorEditor .aw-textbox > [part="input"] { min-height:26px; height:26px; padding:2px 8px; font-size:13px; }
 .tabPanel { position:relative; min-height:224px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:26px 18px 18px; margin-top:16px; }
 .tabStrip { position:absolute; left:50%; top:-14px; transform:translateX(-50%); border-radius:7px; background:var(--input); padding:2px; gap:0; border:1px solid var(--line); }
 .tab { padding:3px 14px; min-width:68px; justify-content:center; border-radius:5px; font-size:12px; white-space:nowrap; }
@@ -190,16 +194,30 @@
 .aw-combobox:focus-visible { outline:2px solid #508252; outline-offset:1px; }
 .aw-combobox-item[aria-selected="true"] { color:#508252; border-color:#508252; }
 .setting { width:100%; min-height:38px; flex-direction:row-reverse; justify-content:space-between; }
-.update { align-items:flex-start; padding:8px 22px 22px; gap:18px; }
-.updateCompact { align-items:center; }
-.updateProgress { padding:8px 22px 22px; justify-content:center; }
-.progressStatus { gap:18px; align-items:center; }
-.releaseContent { align-self:stretch; }
+.updateDialog .caption { background:var(--toolbar); border-bottom:1px solid var(--line); }
+.update { align-items:flex-start; padding:14px 22px 22px; gap:20px; }
+.updatePromptLogo { padding-top:8px; flex-shrink:0; }
+.updateHeading { font-size:14px; font-weight:600; }
+.updateDescription { font-size:13px; color:var(--ink); }
+.updateActions { gap:10px; flex-shrink:0; }
+.updateActions .primary { min-width:120px; }
+.updateProgress,.updateResult { padding:12px 22px 16px; gap:20px; align-items:center; }
+.progressStatus { gap:12px; }
+.progressFooter { min-height:28px; gap:8px; }
+.progressFooter .action { min-width:100px; }
+.progressFooter .primary { min-width:120px; }
+.progressFooter .action:disabled { color:var(--muted); opacity:.55; cursor:default; }
+.progressDetail { color:var(--secondary); font-size:13px; white-space:nowrap; }
+.releaseContent { align-self:stretch; gap:8px; }
 .releaseContent > * { flex-shrink:0; }
-.notes { flex:1; min-height:160px; background:var(--panel); border:1px solid var(--outline); border-radius:7px; padding:10px 12px; font-size:12px; white-space:pre-wrap; }
+.releaseContent .notes { flex:1; min-height:120px; gap:7px; background:var(--panel); border:1px solid var(--outline); border-radius:6px; padding:10px 12px; }
+.notesHeading { font-size:15px; font-weight:600; flex-shrink:0; }
+.notesParagraph { font-size:13px; white-space:pre-wrap; flex-shrink:0; }
 .meter { height:5px; border-radius:3px; background:var(--outline); overflow:hidden; }
-.meterValue { height:100%; background:#508252; }
+.meterValue { height:100%; background:#508252; border-radius:3px; }
+.progressStatus .meter { height:6px; border-radius:3px; }
 .progressStatus .meterValue { transition:width 220ms linear; }
+.progressStatus.preparing .meterValue { background:var(--muted); }
 .pulse { width:40%; animation:progress 1s ease-in-out infinite alternate; }
 @keyframes progress { to { transform:translateX(150%); } }
 .session { overflow:hidden; background:#141414; }
