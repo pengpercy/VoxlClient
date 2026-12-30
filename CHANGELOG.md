@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.13 - 2026-12-30
+
+### 中文
+- 自动更新新增 gh-proxy.com 镜像。设置与检查更新窗口支持自定义 HTTPS 镜像地址，并保留官方 SHA-256 校验与下载失败回退机制。
+- 更新日志窗口调整为 720 × 640，支持拖动调整大小与正文区域自动伸缩。
+- 调整更新进度窗口中 Logo 的垂直对齐位置，优化下载进度刷新与平滑过渡，下载和准备安装使用连续进度。
+
+### English
+- Added gh-proxy.com to automatic update mirrors and a shared custom HTTPS mirror editor in Settings and the update dialog, with official SHA-256 verification and download fallback.
+- Enlarged the release notes dialog to 720 × 640 with resizing and flexible release notes.
+- Improved logo alignment and progress transitions in the update window, with continuous progress across downloading and preparation.
+
 ## 0.2.12 - 2026-12-30
 
 ### 中文

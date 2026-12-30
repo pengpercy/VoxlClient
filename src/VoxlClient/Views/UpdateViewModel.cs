@@ -53,6 +53,7 @@ public partial class UpdateViewModel : ObservableObject
     private ReleaseInfo _release = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIndeterminate))]
     private double _progress;
 
     [ObservableProperty]
@@ -73,7 +74,8 @@ public partial class UpdateViewModel : ObservableObject
 
     public bool IsPromptMode => Stage == UpdateStage.Available;
     public bool IsProgressMode => !IsPromptMode;
-    public bool IsIndeterminate => Stage is UpdateStage.Checking or UpdateStage.Installing;
+    public bool IsIndeterminate => Stage is UpdateStage.Checking or UpdateStage.Installing ||
+        (Stage == UpdateStage.Downloading && Progress == 0);
     public bool ShowCancel => Stage is UpdateStage.Checking or UpdateStage.Downloading or UpdateStage.Extracting;
     public bool CanCancel => Stage is not (UpdateStage.Extracting or UpdateStage.Installing);
     public bool ShowInstallAndRelaunch => Stage == UpdateStage.ReadyToInstall;
@@ -157,21 +159,34 @@ public partial class UpdateViewModel : ObservableObject
             Directory.CreateDirectory(updateDir);
             var downloadPath = Path.Combine(updateDir, asset.Name);
 
+            // Keep a single scale across download and preparation.
+            const double downloadShare = 0.95;
+            long lastRefresh = 0;
             var downloadProgress = new Progress<(long Received, long Total)>(p =>
             {
-                if (Stage != UpdateStage.Downloading) return;
-                Progress = p.Total > 0 ? (double)p.Received / p.Total : 0;
+                if (Stage != UpdateStage.Downloading || cts.IsCancellationRequested) return;
+                var now = Environment.TickCount64;
+                if (p.Received > 0 && p.Received != p.Total && now - lastRefresh < 50) return;
+                lastRefresh = now;
+                Progress = p.Total > 0 ? downloadShare * p.Received / p.Total : 0;
                 DetailText = p.Total > 0
                     ? $"{FormatSize(p.Received)} / {FormatSize(p.Total)}"
                     : FormatSize(p.Received);
             });
-            await new UpdateService().DownloadUpdateAsync(asset, downloadPath, downloadProgress, cts.Token, Settings.UpdateMirror);
+            var mirror = Settings.UpdateMirror;
+            await Task.Run(() => new UpdateService().DownloadUpdateAsync(
+                asset, downloadPath, downloadProgress, cts.Token, mirror), cts.Token);
 
             cts.Token.ThrowIfCancellationRequested();
             Stage = UpdateStage.Extracting;
-            Progress = 0;
+            Progress = downloadShare;
             DetailText = string.Empty;
-            _stagedUpdatePath = await UpdateApplier.PrepareAsync(downloadPath, new Progress<double>(p => Progress = p), cts.Token);
+            var preparation = new Progress<double>(p =>
+            {
+                if (Stage == UpdateStage.Extracting && !cts.IsCancellationRequested)
+                    Progress = downloadShare + (1 - downloadShare) * Math.Min(p, 0.99);
+            });
+            _stagedUpdatePath = await UpdateApplier.PrepareAsync(downloadPath, preparation, cts.Token);
 
             Progress = 1;
             Stage = UpdateStage.ReadyToInstall;

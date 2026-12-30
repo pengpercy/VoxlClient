@@ -95,7 +95,7 @@ internal abstract partial class Page(UiLocalization language, params INotifyProp
     {
         if (value == null) return null;
         var bar = Box("meterValue");
-        bar.Style = $"width:{(int)(Math.Clamp(value.Value, 0, 1) * 100)}%";
+        bar.Style = FormattableString.Invariant($"width:{Math.Clamp(value.Value, 0, 1) * 100:0.##}%");
         return Box("meter", bar);
     }
     private static readonly Lazy<string> Css = new(() =>

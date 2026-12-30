@@ -89,17 +89,30 @@ internal sealed partial class UpdatePage(UpdateViewModel vm, UiLocalization loc)
             vm.ShowCancel && vm.CanCancel ? Btn(T("Cancel"), () => vm.CancelUpdateCommand.Execute(null)) : null,
             vm.ShowInstallAndRelaunch ? Btn(T("UpdateInstallAndRelaunch"), () => vm.InstallAndRelaunchCommand.Execute(null), true) : null,
             vm.ShowDismiss ? Btn(T("UpdateOk"), () => vm.DismissCommand.Execute(null), true) : null);
-        return Box(RootClass("root col settings"), TitleBar(vm.WindowTitle, true),
-            Box(prompt ? "row update fill scroll" : "row update updateCompact fill",
-                new Image { Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!), Width = 56, Height = 56,
-                    Style = prompt ? "flex-shrink:0;align-self:flex-start" : "flex-shrink:0;align-self:center", Alt = "VoxlClient" },
+        var logo = new Image
+        {
+            Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!), Width = 56, Height = 56,
+            Style = "flex-shrink:0", Alt = "VoxlClient"
+        };
+        var title = TitleBar(vm.WindowTitle, true);
+        var root = RootClass("root col settings");
+        if (!prompt && !vm.ShowDismiss)
+        {
+            var status = Box("fill col", Label(vm.StageText, "heading"),
+                vm.IsIndeterminate ? Box("meter", Box("meterValue pulse")) : Meter(vm.Progress),
+                Label(vm.DetailText, "muted"));
+            return Box(root, title, Box("col updateProgress fill",
+                Box("row progressStatus", logo, status), buttons));
+        }
+
+        return Box(root, title,
+            Box(prompt ? "row update fill scroll" : "row update updateCompact fill", logo,
                 Box(prompt ? "fill col releaseContent" : "fill col", Label(prompt ? vm.UpdateTitleText : vm.StageText, "heading"),
-                    vm.IsIndeterminate ? Box("meter", Box("meterValue pulse")) : vm.ShowDismiss || prompt ? null : Meter(vm.Progress),
                     Label(prompt ? vm.UpdateDescriptionText : vm.DetailText, "muted"),
                     prompt ? Label(T("UpdateReleaseNotes"), "heading") : null,
                     prompt ? Box("scroll notes", Label(vm.ReleaseNotesText)) : null,
                     prompt && vm.CanAutoInstall ? Check(T("UpdateAutoInstall"), vm.AutoInstallUpdates, x => vm.AutoInstallUpdates = x) : null,
-                    vm.CanAutoInstall && (prompt || vm.ShowDismiss) ? MirrorRow(vm.Settings) : null,
+                    vm.CanAutoInstall ? MirrorRow(vm.Settings) : null,
                     buttons)));
     }
 }
