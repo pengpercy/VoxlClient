@@ -78,7 +78,7 @@ public static class UpdateWindowService
 
     private static void Show(UpdateViewModel viewModel, Window owner, UiLocalization loc)
     {
-        Size DialogSize() => viewModel.IsPromptMode ? new Size(600, 600)
+        Size DialogSize() => viewModel.IsPromptMode ? new Size(720, 640)
             : viewModel.ShowDismiss && viewModel.CanAutoInstall ? new Size(560, 330) : new Size(460, 205);
         var size = DialogSize();
         var window = App.CreateWindow(viewModel.WindowTitle, size.Width, size.Height, 38);
@@ -86,9 +86,16 @@ public static class UpdateWindowService
         {
             if (e.PropertyName != nameof(viewModel.Stage) || window.IsClosed) return;
             window.Title = viewModel.WindowTitle;
+            // Allow the compact checking dialog to grow before enforcing size constraints.
+            window.Resizable = true;
             window.Resize(DialogSize());
+            window.Resizable = viewModel.IsPromptMode;
+            App.Post(() =>
+            {
+                if (!window.IsClosed && window.IsVisible) window.CenterOnOwner();
+            });
         };
-        window.Resizable = false;
+        window.Resizable = viewModel.IsPromptMode;
         window.Content = new UpdatePage(viewModel, loc);
         viewModel.CloseRequested += (_, _) => window.Close();
         window.ClosingRequested += e => { if (viewModel.Stage == UpdateStage.Installing) e.Cancel = true; };
