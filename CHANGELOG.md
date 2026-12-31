@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.15 - 2026-12-31
+
+### 中文
+- 将 `AwAUI.Desktop.App` 从 `0.3.29` 升级至 `0.4.0`，修复 Windows 11 未最大化窗口下悬停最大化按钮无法弹出 Snap Layouts 的问题（AwAUI/AwAUI#289）。
+
+### English
+- Upgraded `AwAUI.Desktop.App` from `0.3.29` to `0.4.0`, fixing Windows 11 Snap Layouts not appearing when hovering the maximize button in normal (unmaximized) window state (AwAUI/AwAUI#289).
+
 ## 0.2.14 - 2026-12-30
 
 ### 中文
