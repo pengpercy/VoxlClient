@@ -83,7 +83,7 @@ internal sealed partial class UpdatePage(UpdateViewModel vm, UiLocalization loc)
         var logo = new Image
         {
             Source = ImageSource.FromBitmap(App.Desktop.MainWindow!.Icon!),
-            Width = 64, Height = 64, Style = "flex-shrink:0", Alt = "VoxlClient"
+            Width = 64, Height = 64, Class = "updateLogo", Alt = "VoxlClient"
         };
         var body = vm.IsPromptMode ? ReleasePrompt(logo) : vm.ShowDismiss ? Result(logo) : Progress(logo);
         return Box(RootClass("root col settings updateDialog"), TitleBar(vm.WindowTitle, true), body);
@@ -98,7 +98,7 @@ internal sealed partial class UpdatePage(UpdateViewModel vm, UiLocalization loc)
             Btn(vm.InstallButtonText, () => vm.InstallUpdateCommand.Execute(null), true));
 
         return Box("row update fill",
-            Box("updatePromptLogo", logo),
+            logo,
             Box("fill col releaseContent",
                 Label(vm.UpdateTitleText, "updateHeading"),
                 Label(vm.UpdateDescriptionText, "updateDescription"),

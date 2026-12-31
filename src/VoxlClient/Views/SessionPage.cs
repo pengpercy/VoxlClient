@@ -1,4 +1,5 @@
 using AwAUI.Graphics;
+using AwAUI.Themes.Fluent;
 using VoxlClient.Helpers;
 using AwAUI.Imaging;
 using VoxlClient.Core.Protocol;
@@ -36,6 +37,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     public static Window Open(MainWindowViewModel dashboard, HostItemViewModel host, Window main)
     {
         var window = App.CreateWindow(host.Name, 1280, 800);
+        window.Theme = App.ResolveTheme(dashboard.Settings.Theme);
         window.MinWidth = 640;
         window.MinHeight = 420;
         var vm = new SessionWindowViewModel(host, dashboard.Localization, dashboard.SaveHostMetadata)
@@ -69,6 +71,9 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
     protected override void OnMount()
     {
         base.OnMount();
+        // Mount runs before the native window is shown and WindowOpened fires.
+        if (window.Host is { } host)
+            FluentTheme.SetVariant(host.Root, (FluentThemeVariant)window.Options.Theme);
         Session.FrameReady += FrameReady;
         Session.CursorReceived += CursorReceived;
         Session.HelloReceived += Hello;
@@ -116,12 +121,18 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
         if (w <= 0 || h <= 0) return;
         if (_frame == null || _frame.Width != w || _frame.Height != h)
         {
+            var next = new Bitmap(new PixelSize(w,h), PixelFormat.Bgra8888);
+            if (!Session.CopyFramebufferTo(next.Address, next.RowBytes, w, h))
+            {
+                next.Dispose();
+                return;
+            }
             _frame?.Dispose();
-            _frame = new Bitmap(new PixelSize(w,h), PixelFormat.Bgra8888);
+            _frame = next;
             _image = ImageSource.FromBitmap(_frame);
             Invalidate();
         }
-        if (!Session.CopyFramebufferTo(_frame.Address, _frame.RowBytes, w, h)) return;
+        else if (!Session.CopyFramebufferTo(_frame.Address, _frame.RowBytes, w, h)) return;
         _frame.Invalidate();
         _picture.Current?.MarkDirty(ElementDirtyFlags.Paint);
         window.Host?.RequestFrame();
@@ -388,7 +399,7 @@ internal sealed partial class SessionPage(SessionWindowViewModel vm, Window wind
             OnPointerMove = Move, OnWheel = Scroll, OnBlur = _ => Release(), OnPointerCancel = _ => Release(),
             OnPointerLeave = _ => { Sensor(false); SetInside(false); },
             OnKeyDown = KeyDown, OnKeyUp = KeyUp, OnCompositionEnd = e => TextInput(e.Data),
-            Children = [_image == null ? null : new Image { Class = "screen", Style = "pointer-events:none",
+            Children = [_image == null ? null : new Image { Class = "screen remoteFrame", Style = "pointer-events:none",
                 Ref = _picture, Source = _image, Alt = vm.SessionName }]
         };
         if (!OperatingSystem.IsMacOS() && ShowRemoteCursor) screen.Style = "cursor:none";

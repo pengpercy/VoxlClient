@@ -35,6 +35,15 @@ public sealed class App : Application
     });
 
     internal static void Post(Action action) => _context?.Post(_ => action(), null);
+    internal static WindowTheme ResolveTheme(int preference)
+    {
+        var theme = (WindowTheme)Math.Clamp(preference, 0, 2);
+        // AppKit may report Aqua during startup or with vibrancy.
+        if (OperatingSystem.IsMacOS() && theme == WindowTheme.System)
+            return MacAppearance.IsSystemDark() ? WindowTheme.Dark : WindowTheme.Light;
+        return theme;
+    }
+
     internal static Window CreateWindow(string title, double width, double height, int caption = 0)
     {
         var window = new Window(new WindowOptions
@@ -62,26 +71,19 @@ public sealed class App : Application
         Desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         void ApplyTheme(Window window)
         {
-            var theme = Math.Clamp(settings.Theme, 0, 2);
+            var theme = ResolveTheme(settings.Theme);
+            if (OperatingSystem.IsMacOS() || window.Content is SessionPage)
+                window.Theme = theme;
+            if (window.Host is { } host)
+                FluentTheme.SetVariant(host.Root, (FluentThemeVariant)theme);
             if (OperatingSystem.IsMacOS())
             {
-                // When following system, resolve AppleInterfaceStyle explicitly because
-                // NSApp.effectiveAppearance can report Aqua during startup or with vibrancy.
-                var effective = theme == 0
-                    ? (MacAppearance.IsSystemDark() ? 2 : 1)
-                    : theme;
-                window.Theme = (WindowTheme)effective;
-                if (window.Host is { } macHost)
-                    FluentTheme.SetVariant(macHost.Root, (FluentThemeVariant)effective);
                 // Changing NSWindow.appearance causes AppKit to re-layout NSTitlebarContainerView
                 // and reset traffic-light Y coordinates; recenter immediately and after layout.
                 MacTitleBarInsets.RecenterTrafficLights(window);
                 Post(() => MacTitleBarInsets.RecenterTrafficLights(window));
                 _ = Task.Delay(80).ContinueWith(_ => Post(() => MacTitleBarInsets.RecenterTrafficLights(window)));
-                return;
             }
-            if (window.Host is { } host)
-                FluentTheme.SetVariant(host.Root, (FluentThemeVariant)theme);
         }
         Desktop.WindowOpened += ApplyTheme;
         if (OperatingSystem.IsMacOS())

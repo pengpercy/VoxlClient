@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.16 - 2026-12-31
+
+### 中文
+- 设备缩略图增加平滑的悬停放大和复原动画。
+- 远程桌面连接和重连背景跟随应用主题，提前应用窗口主题并在首帧准备完成后显示画面。
+- 统一各更新阶段的 Logo 尺寸及垂直位置，避免切换时跳动。
+
+### English
+- Added smooth hover zoom and return animations to device thumbnails.
+- Matched remote desktop connection and reconnection backgrounds to the application theme and applied the window theme before showing the session.
+- Unified logo size and vertical positioning across update stages.
+
 ## 0.2.15 - 2026-12-31
 
 ### 中文
