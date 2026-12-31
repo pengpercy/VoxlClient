@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.17 - 2026-12-31
+
+### 中文
+- 修复 Linux 检查更新后结果窗口过小、标题和按钮被裁切的问题。窗口调整到目标尺寸后会重新居中。
+
+### English
+- Fixed clipped headings and buttons in the Linux update dialog. The window now recenters once it reaches the requested size.
+
 ## 0.2.16 - 2026-12-31
 
 ### 中文

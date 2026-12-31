@@ -82,6 +82,31 @@ public static class UpdateWindowService
             : viewModel.ShowDismiss && viewModel.CanAutoInstall ? new Size(560, 315) : new Size(460, 180);
         var size = DialogSize();
         var window = App.CreateWindow(viewModel.WindowTitle, size.Width, size.Height, 38);
+        void CenterAfterResize(UIHost host)
+        {
+            var actual = window.ClientSize;
+            if (Math.Abs(actual.Width - size.Width) > 1 || Math.Abs(actual.Height - size.Height) > 1)
+                return;
+            host.FrameCompleted -= CenterAfterResize;
+            window.CenterOnOwner();
+        }
+
+        void ApplyConstraints()
+        {
+            // X11 reports the new size asynchronously. Setting Resizable=false immediately
+            // after Resize would lock the window manager to the previous client size.
+            var prompt = viewModel.IsPromptMode;
+            var fixedLinuxSize = OperatingSystem.IsLinux() && !prompt;
+            window.Resizable = prompt || fixedLinuxSize;
+            window.MinWidth = prompt ? 600 : fixedLinuxSize ? size.Width : null;
+            window.MinHeight = prompt ? 480 : fixedLinuxSize ? size.Height : null;
+            if (fixedLinuxSize)
+            {
+                window.MaxWidth = size.Width;
+                window.MaxHeight = size.Height;
+            }
+        }
+
         viewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(viewModel.Stage) || window.IsClosed) return;
@@ -91,26 +116,25 @@ public static class UpdateWindowService
             size = nextSize;
             // Allow the compact checking dialog to grow before enforcing size constraints.
             window.Resizable = true;
+            window.MaxWidth = null;
+            window.MaxHeight = null;
             window.MinWidth = null;
             window.MinHeight = null;
             window.Resize(size);
-            window.Resizable = viewModel.IsPromptMode;
-            if (viewModel.IsPromptMode)
+            ApplyConstraints();
+            if (OperatingSystem.IsLinux() && window.Host is { } host)
             {
-                window.MinWidth = 600;
-                window.MinHeight = 480;
+                host.FrameCompleted -= CenterAfterResize;
+                host.FrameCompleted += CenterAfterResize;
+                host.RequestFrame();
+                return;
             }
             App.Post(() =>
             {
                 if (!window.IsClosed && window.IsVisible) window.CenterOnOwner();
             });
         };
-        window.Resizable = viewModel.IsPromptMode;
-        if (viewModel.IsPromptMode)
-        {
-            window.MinWidth = 600;
-            window.MinHeight = 480;
-        }
+        ApplyConstraints();
         window.Content = new UpdatePage(viewModel, loc);
         viewModel.CloseRequested += (_, _) => window.Close();
         window.ClosingRequested += e => { if (!viewModel.CanCancel) e.Cancel = true; };
